@@ -106,7 +106,7 @@ function showToast(title, message) {
 
 
 /* =========================
-   COMÚN A TODAS LAS PÁGINAS
+    COMÚN A TODAS LAS PÁGINAS
 ========================= */
 function applyDarkMode() { document.body.classList.toggle("dark-mode", settings.dark); }
 
@@ -117,9 +117,10 @@ function renderSidebarAccount() {
 }
 
 // Los mensajes y respuestas simuladas viven en localStorage, así sobreviven al cambiar de página
-function addMessage(name, from, text, subject = "") {
+// "extra" permite agregar datos al mensaje (por ejemplo { audio, duration } en los mensajes de voz)
+function addMessage(name, from, text, subject = "", extra = {}) {
     if (!conversations[name]) conversations[name] = { messages: [] };
-    conversations[name].messages.push({ id: newId(), from, text, subject, date: new Date().toISOString() });
+    conversations[name].messages.push({ id: newId(), from, text, subject, ...extra, date: new Date().toISOString() });
     if (from === "me") conversations[name].replyAt = Date.now() + 1500 + Math.random() * 1500;
     saveConversations();
     deliverReplies();

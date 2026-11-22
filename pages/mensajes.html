@@ -140,7 +140,19 @@
                         <div class="chat-messages" id="chatMessages"></div>
 
                         <form class="chat-form" id="chatForm">
-                            <textarea id="chatMessageInput" rows="1" placeholder="Escribí un mensaje..." required></textarea>
+                            <textarea id="chatMessageInput" rows="1" placeholder="Escribí un mensaje..."></textarea>
+
+                            <div class="recording-bar" id="recordingBar" hidden>
+                                <button type="button" class="chat-icon-button" id="cancelRecordButton" aria-label="Cancelar grabación" title="Cancelar grabación">
+                                    <span class="material-symbols-outlined">delete</span>
+                                </button>
+                                <span class="recording-dot"></span>
+                                <span class="recording-time" id="recordingTime">0:00</span>
+                            </div>
+
+                            <button type="button" class="chat-icon-button" id="micButton" aria-label="Grabar mensaje de voz" title="Grabar mensaje de voz">
+                                <span class="material-symbols-outlined">mic</span>
+                            </button>
                             <button type="submit" class="chat-send-button" aria-label="Enviar mensaje">
                                 <span class="material-symbols-outlined">send</span>
                             </button>

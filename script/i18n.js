@@ -54,6 +54,9 @@ const TRANSLATIONS = {
         "Qué bueno que nos conectemos. Contame un poco más sobre lo que estás construyendo.": "Great that we connected. Tell me a bit more about what you're building.",
         "¡Gracias por contactarme! Justo estaba buscando alguien con tu perfil.": "Thanks for reaching out! I was just looking for someone with your profile.",
         "Me interesa la propuesta. ¿Tenés disponibilidad esta semana para charlar?": "I'm interested in the proposal. Are you available this week to chat?",
+        "Mensaje de voz": "Voice message", "Grabar mensaje de voz": "Record voice message", "Cancelar grabación": "Cancel recording",
+        "Audio no disponible": "Audio unavailable", "Tu navegador no permite grabar audio.": "Your browser can't record audio.",
+        "Micrófono bloqueado": "Microphone blocked", "Permití el acceso al micrófono para grabar.": "Allow microphone access to record.",
 
         "PROYECTOS": "PROJECTS", "Proyectos destacados": "Featured projects", "Descubrí las ideas que más visitas y conexiones están generando.": "Discover the ideas getting the most visits and connections.",
         "Buscar proyecto...": "Search project...", "Ordenar proyectos": "Sort projects", "Más matches": "Most matches", "Más visitas": "Most visits",
@@ -134,6 +137,9 @@ const TRANSLATIONS = {
         "Qué bueno que nos conectemos. Contame un poco más sobre lo que estás construyendo.": "Que bom que nos conectamos. Conte um pouco mais sobre o que você está construindo.",
         "¡Gracias por contactarme! Justo estaba buscando alguien con tu perfil.": "Obrigado por entrar em contato! Eu estava mesmo procurando alguém com o seu perfil.",
         "Me interesa la propuesta. ¿Tenés disponibilidad esta semana para charlar?": "Tenho interesse na proposta. Você tem disponibilidade esta semana para conversar?",
+        "Mensaje de voz": "Mensagem de voz", "Grabar mensaje de voz": "Gravar mensagem de voz", "Cancelar grabación": "Cancelar gravação",
+        "Audio no disponible": "Áudio indisponível", "Tu navegador no permite grabar audio.": "Seu navegador não permite gravar áudio.",
+        "Micrófono bloqueado": "Microfone bloqueado", "Permití el acceso al micrófono para grabar.": "Permita o acesso ao microfone para gravar.",
 
         "PROYECTOS": "PROJETOS", "Proyectos destacados": "Projetos em destaque", "Descubrí las ideas que más visitas y conexiones están generando.": "Descubra as ideias que mais geram visitas e conexões.",
         "Buscar proyecto...": "Buscar projeto...", "Ordenar proyectos": "Ordenar projetos", "Más matches": "Mais matches", "Más visitas": "Mais visitas",

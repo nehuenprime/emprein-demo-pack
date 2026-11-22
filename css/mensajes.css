@@ -75,3 +75,16 @@
       .chat-action__label { display: none; }
       .chat-action { padding: 0 9px; }
 }
+
+/* ---------- Mensajes de voz ---------- */
+.chat-icon-button { width: 48px; height: 48px; flex: 0 0 48px; display: grid; place-items: center; border: 1px solid #dce4de; border-radius: 14px; background: #f6f8f6; color: var(--text); cursor: pointer; transition: .18s; }
+.chat-icon-button:hover { background: var(--green-light); border-color: rgba(71,161,81,.25); }
+
+.recording-bar { flex: 1; min-height: 48px; display: flex; align-items: center; gap: 12px; padding: 0 8px; border: 1px solid #f0cdcd; border-radius: 14px; background: #fff2f2; }
+.recording-bar .chat-icon-button { width: 36px; height: 36px; flex-basis: 36px; border: 0; background: transparent; color: #b64141; }
+.recording-bar .chat-icon-button:hover { background: #ffe6e6; }
+.recording-dot { width: 10px; height: 10px; border-radius: 50%; background: #e03b3b; animation: recPulse 1s infinite; }
+.recording-time { font-weight: 700; font-variant-numeric: tabular-nums; color: #b64141; }
+@keyframes recPulse { 50% { opacity: .25; } }
+
+.message-bubble audio { display: block; width: min(240px, 60vw); height: 40px; }

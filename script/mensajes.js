@@ -24,7 +24,7 @@ function renderConversations() {
                 <div class="conversation-avatar">${escapeHtml(byName(name).initials)}</div>
                 <div class="conversation-info">
                     <strong>${escapeHtml(name)}</strong>
-                    <span>${last.from === "me" ? t("Vos:") + " " : ""}${escapeHtml(last.text)}</span>
+                    <span>${last.from === "me" ? t("Vos:") + " " : ""}${escapeHtml(last.audio ? "🎤 " + t("Mensaje de voz") : last.text)}</span>
                 </div>
                 ${c.pinned ? '<span class="material-symbols-outlined pin-mark" title="Destacada">star</span>' : ""}
             </button>`;
@@ -37,6 +37,7 @@ function renderConversations() {
 function openChat(name) {
     const p = byName(name);
     if (!p || !conversations[name]) return;
+    stopRecording(true); // si había una grabación en curso en otro chat, se descarta
     currentChat = name;
 
     $("#emptyChat").hidden = true;
@@ -51,9 +52,17 @@ function openChat(name) {
 }
 
 const REACTIONS = ["👍", "❤️", "😂", "😮", "🙏"];
+let lastRenderKey = "";
 
 function renderChatMessages() {
     updateChatHeader();
+
+    // Si no cambiaron los mensajes ni las reacciones, no se vuelve a dibujar el chat:
+    // así un audio que se está reproduciendo no se corta.
+    const key = currentChat + "|" + conversations[currentChat].messages.map(m => m.id + (m.reaction || "")).join(",");
+    if (key === lastRenderKey) return;
+    lastRenderKey = key;
+
     const box = $("#chatMessages");
     const openId = box.querySelector(".message-row.show-actions")?.dataset.id;
     const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
@@ -68,7 +77,9 @@ function renderChatMessages() {
             </div>
             <div class="message-bubble ${m.from === "me" ? "sent" : "received"}">
                 ${m.subject ? `<strong>${escapeHtml(m.subject)}</strong>` : ""}
-                ${escapeHtml(m.text)}
+                ${m.audio
+                    ? `<audio controls preload="metadata" src="${escapeHtml(m.audio)}"></audio>`
+                    : escapeHtml(m.text)}
                 <small>${formatTime(m.date)}</small>
             </div>
             ${m.reaction ? `<button type="button" class="message-reaction" data-react="${m.reaction}" title="Quitar reacción">${m.reaction}</button>` : ""}
@@ -83,6 +94,7 @@ function scrollChatToBottom() {
 }
 
 function closeChat() {
+    stopRecording(true);
     currentChat = null;
     $("#chatContent").hidden = true;
     $("#emptyChat").hidden = false;
@@ -117,6 +129,9 @@ $("#chatMessages").addEventListener("click", e => {
     const row = e.target.closest(".message-row");
     if (!row) return;
 
+    // Tocar el reproductor de audio no debe abrir/cerrar las acciones del mensaje
+    if (e.target.closest("audio")) return;
+
     const react = e.target.closest("[data-react]");
     if (react) {
         row.classList.remove("show-actions");
@@ -147,6 +162,8 @@ $("#conversationSearch").addEventListener("input", renderConversations);
 
 $("#chatForm").addEventListener("submit", e => {
     e.preventDefault();
+    if (recorder) { stopRecording(false); return; } // si está grabando, el botón enviar manda el audio
+
     const input = $("#chatMessageInput");
     const text = input.value.trim();
     if (!text || !currentChat) return;
@@ -167,6 +184,84 @@ $("#chatMessageInput").addEventListener("input", e => {
     e.target.style.height = "auto";
     e.target.style.height = Math.min(e.target.scrollHeight, 120) + "px";
 });
+
+
+/* =========================
+    MENSAJES DE VOZ
+========================= */
+const MAX_AUDIO_SECONDS = 60;
+let recorder = null, recStream = null, recChunks = [], recStart = 0, recTimer = null, recCancelled = false, recChat = null;
+
+function formatDuration(s) {
+    return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+}
+
+function setRecordingUI(on) {
+    $("#recordingBar").hidden = !on;
+    $("#chatMessageInput").hidden = on;
+    $("#micButton").hidden = on;
+}
+
+async function startRecording() {
+    if (recorder || !currentChat) return;
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+        showToast("Audio no disponible", "Tu navegador no permite grabar audio.");
+        return;
+    }
+    try {
+        recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+        showToast("Micrófono bloqueado", "Permití el acceso al micrófono para grabar.");
+        return;
+    }
+
+    recChat = currentChat;
+    recChunks = [];
+    recCancelled = false;
+    recorder = new MediaRecorder(recStream, { audioBitsPerSecond: 24000 }); // liviano: ~180 KB por minuto
+    recorder.ondataavailable = e => { if (e.data.size) recChunks.push(e.data); };
+    recorder.onstop = finishRecording;
+    recorder.start();
+
+    recStart = Date.now();
+    $("#recordingTime").textContent = "0:00";
+    setRecordingUI(true);
+    recTimer = setInterval(() => {
+        const secs = (Date.now() - recStart) / 1000;
+        $("#recordingTime").textContent = formatDuration(secs);
+        if (secs >= MAX_AUDIO_SECONDS) stopRecording(false);
+    }, 250);
+}
+
+function stopRecording(cancel) {
+    if (!recorder) return;
+    recCancelled = cancel;
+    clearInterval(recTimer);
+    if (recorder.state !== "inactive") recorder.stop();
+}
+
+function finishRecording() {
+    const mime = (recorder.mimeType || recChunks[0]?.type || "audio/webm").split(";")[0];
+    const seconds = Math.round((Date.now() - recStart) / 1000);
+    const chat = recChat;
+    recStream.getTracks().forEach(track => track.stop()); // apaga el micrófono
+    recorder = recStream = null;
+    setRecordingUI(false);
+
+    if (recCancelled || seconds < 1) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+        // "data:audio/webm;codecs=opus;base64,..." -> "data:audio/webm;base64,..." (más compatible)
+        const dataUrl = reader.result.replace(/^data:([^;,]+)[^,]*,/, "data:$1;base64,");
+        addMessage(chat, "me", "", "", { audio: dataUrl, duration: seconds });
+        if (currentChat === chat) scrollChatToBottom();
+    };
+    reader.readAsDataURL(new Blob(recChunks, { type: mime }));
+}
+
+$("#micButton").addEventListener("click", startRecording);
+$("#cancelRecordButton").addEventListener("click", () => stopRecording(true));
 
 
 renderConversations();
