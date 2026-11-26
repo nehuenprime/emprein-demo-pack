@@ -202,3 +202,46 @@ body.dark-mode .chat-action:hover { background: #203a26; }
 body.dark-mode .chat-action.on { background: #3a3218; border-color: #6b5a1c; color: #f0d27a; }
 body.dark-mode .chat-action--danger { color: #e08a8a; }
 body.dark-mode .chat-action--danger:hover { background: #3a2222; }
+
+/* Mensajes de voz */
+body.dark-mode .chat-icon-button { background: #202b23; border-color: #334138; color: var(--text); }
+body.dark-mode .chat-icon-button:hover { background: #203a26; }
+body.dark-mode .recording-bar { background: #3a2222; border-color: #5a3434; }
+body.dark-mode .recording-bar .chat-icon-button { background: transparent; border: 0; color: #e08a8a; }
+
+/* =========================
+    NAVBAR INFERIOR (celular)
+    Barra flotante tipo "pill": 4 secciones + botón que abre el menú lateral
+========================= */
+.bottom-nav { display: none; }
+
+@media (max-width: 700px) {
+    /* El botón hamburguesa de arriba ya no hace falta: el menú se abre desde la barra */
+    .mobile-menu-toggle { display: none !important; }
+
+    .main, body:has(#open-menu:checked) .main { padding-top: calc(32px + env(safe-area-inset-top)); padding-bottom: calc(116px + env(safe-area-inset-bottom)); }
+    .toast { bottom: calc(92px + env(safe-area-inset-bottom)); }
+
+    .bottom-nav {
+        position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 40;
+        width: min(calc(100% - 28px), 420px); height: 64px; padding: 0 8px;
+        display: flex; align-items: center; justify-content: space-around;
+        border: 1px solid rgba(71,161,81,.16); border-radius: 999px;
+        background: rgba(255,255,255,.92); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+        box-shadow: 0 14px 38px rgba(35,70,42,.2);
+        transform: translateX(-50%); transition: transform .25s ease;
+    }
+    /* Con el teclado abierto (escribiendo) la barra se esconde para no tapar el campo */
+    body:has(input:not([type="checkbox"]):focus, textarea:focus) .bottom-nav { transform: translate(-50%, calc(100% + 40px)); }
+
+    .bottom-nav__item { position: relative; width: 50px; height: 50px; display: grid; place-items: center; border-radius: 50%; color: #657068; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background .2s, color .2s, transform .15s; }
+    .bottom-nav__item .material-symbols-outlined { font-size: 27px; }
+    .bottom-nav__item:active { transform: scale(.88); }
+    .bottom-nav__item.active { background: var(--green-light); color: var(--green-dark); }
+    .bottom-nav__item .unread-badge { position: absolute; top: 3px; left: calc(50% + 2px); box-shadow: 0 0 0 2px rgba(255,255,255,.95); }
+
+    body.dark-mode .bottom-nav { background: rgba(23,32,26,.94); border-color: rgba(113,189,120,.18); box-shadow: 0 14px 38px rgba(0,0,0,.45); }
+    body.dark-mode .bottom-nav__item { color: #afbab2; }
+    body.dark-mode .bottom-nav__item.active { background: #203a26; color: #b8e4bc; }
+    body.dark-mode .bottom-nav__item .unread-badge { box-shadow: 0 0 0 2px rgba(23,32,26,.95); }
+}

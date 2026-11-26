@@ -128,19 +128,21 @@ function showToast(title, message, action) {
 ========================= */
 function applyDarkMode() { document.body.classList.toggle("dark-mode", settings.dark); }
 
-// Globito rojo en "Mensajes" del sidebar con el total de mensajes sin leer
+// Globito rojo en "Mensajes" (sidebar y navbar inferior) con el total de mensajes sin leer
 function renderUnreadBadge() {
-    const item = $('.sidebar__item a[href$="mensajes.html"]')?.closest(".sidebar__item");
-    if (!item) return;
     const total = Object.values(conversations).reduce((sum, c) => sum + (c.unread || 0), 0);
-    let badge = item.querySelector(".unread-badge");
-    if (!total) { badge?.remove(); return; }
-    if (!badge) {
-        badge = document.createElement("span");
-        badge.className = "unread-badge";
-        item.appendChild(badge);
-    }
-    badge.textContent = total > 9 ? "9+" : String(total);
+    $$('.sidebar__item a[href$="mensajes.html"], .bottom-nav a[href$="mensajes.html"]').forEach(link => {
+        const holder = link.closest(".sidebar__item, .bottom-nav__item");
+        if (!holder) return;
+        let badge = holder.querySelector(".unread-badge");
+        if (!total) { badge?.remove(); return; }
+        if (!badge) {
+            badge = document.createElement("span");
+            badge.className = "unread-badge";
+            holder.appendChild(badge);
+        }
+        badge.textContent = total > 9 ? "9+" : String(total);
+    });
 }
 
 function renderSidebarAccount() {

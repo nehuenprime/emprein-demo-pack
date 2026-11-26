@@ -57,7 +57,7 @@ const TRANSLATIONS = {
         "Mensaje de voz": "Voice message", "Grabar mensaje de voz": "Record voice message", "Cancelar grabación": "Cancel recording",
         "Audio no disponible": "Audio unavailable", "Tu navegador no permite grabar audio.": "Your browser can't record audio.",
         "Micrófono bloqueado": "Microphone blocked", "Permití el acceso al micrófono para grabar.": "Allow microphone access to record.",
-        "Deshacer": "Undo", "Escribiendo...": "Typing...",
+        "Deshacer": "Undo", "Escribiendo...": "Typing...", "Navegación principal": "Main navigation",
 
         "PROYECTOS": "PROJECTS", "Proyectos destacados": "Featured projects", "Descubrí las ideas que más visitas y conexiones están generando.": "Discover the ideas getting the most visits and connections.",
         "Buscar proyecto...": "Search project...", "Ordenar proyectos": "Sort projects", "Más matches": "Most matches", "Más visitas": "Most visits",
@@ -141,7 +141,7 @@ const TRANSLATIONS = {
         "Mensaje de voz": "Mensagem de voz", "Grabar mensaje de voz": "Gravar mensagem de voz", "Cancelar grabación": "Cancelar gravação",
         "Audio no disponible": "Áudio indisponível", "Tu navegador no permite grabar audio.": "Seu navegador não permite gravar áudio.",
         "Micrófono bloqueado": "Microfone bloqueado", "Permití el acceso al micrófono para grabar.": "Permita o acesso ao microfone para gravar.",
-        "Deshacer": "Desfazer", "Escribiendo...": "Escrevendo...",
+        "Deshacer": "Desfazer", "Escribiendo...": "Escrevendo...", "Navegación principal": "Navegação principal",
 
         "PROYECTOS": "PROJETOS", "Proyectos destacados": "Projetos em destaque", "Descubrí las ideas que más visitas y conexiones están generando.": "Descubra as ideias que mais geram visitas e conexões.",
         "Buscar proyecto...": "Buscar projeto...", "Ordenar proyectos": "Ordenar projetos", "Más matches": "Mais matches", "Más visitas": "Mais visitas",
