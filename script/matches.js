@@ -54,10 +54,24 @@ $("#matchesGrid").addEventListener("click", e => {
         else openContactModal(byName(name));
     }
     if (del) {
-        matches = matches.filter(n => n !== del.dataset.del);
+        const name = del.dataset.del;
+        const index = matches.indexOf(name);
+        matches = matches.filter(n => n !== name);
         saveMatches();
-        showToast("Match eliminado", `${del.dataset.del} fue eliminado de tus matches.`);
         renderMatches();
+        showToast("Match eliminado", `${name} fue eliminado de tus matches.`, {
+            label: "Deshacer",
+            onClick: () => {
+                if (matches.includes(name)) return;
+                if (!isPremium() && matches.length >= FREE_MATCH_LIMIT) {
+                    showToast("Límite alcanzado", `El plan Free permite hasta ${FREE_MATCH_LIMIT} matches. Pasate a Premium.`);
+                    return;
+                }
+                matches.splice(Math.min(index, matches.length), 0, name);
+                saveMatches();
+                renderMatches();
+            }
+        });
     }
 });
 $("#matchSearch").addEventListener("input", renderMatches);

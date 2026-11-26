@@ -88,3 +88,13 @@
 @keyframes recPulse { 50% { opacity: .25; } }
 
 .message-bubble audio { display: block; width: min(240px, 60vw); height: 40px; }
+
+/* ---------- Sin leer en la lista y "escribiendo..." ---------- */
+.conversation-item .unread-badge { flex: 0 0 auto; background: var(--green); }
+
+.typing-row { align-self: flex-start; }
+.typing-row .message-bubble { display: flex; align-items: center; gap: 4px; padding: 14px 16px; }
+.typing-row .message-bubble span { width: 7px; height: 7px; border-radius: 50%; background: #9aa59d; animation: typingDot 1.2s infinite ease-in-out; }
+.typing-row .message-bubble span:nth-child(2) { animation-delay: .15s; }
+.typing-row .message-bubble span:nth-child(3) { animation-delay: .3s; }
+@keyframes typingDot { 0%, 60%, 100% { transform: translateY(0); opacity: .45; } 30% { transform: translateY(-4px); opacity: 1; } }

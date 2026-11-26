@@ -92,16 +92,34 @@ const settings = {
 const isPremium = () => loggedIn && user?.plan === "Premium";
 const hasConversation = name => (conversations[name]?.messages?.length || 0) > 0;
 const saveMatches = () => save("empreinMatches", matches);
-const saveConversations = () => save("empreinConversations", conversations);
+const saveConversations = () => { save("empreinConversations", conversations); renderUnreadBadge(); };
 const saveUser = () => save("empreinUser", user);
 
+// action (opcional): { label, onClick } agrega un botón al toast (por ejemplo "Deshacer")
 let toastTimeout;
-function showToast(title, message) {
+function showToast(title, message, action) {
+    const toast = $("#toast");
+    toast.querySelector(".toast-action")?.remove();
+    toast.classList.toggle("has-action", !!action);
     $("#toastTitle").textContent = title;
     $("#toastMessage").textContent = message;
-    $("#toast").classList.add("show");
+
+    if (action) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "toast-action";
+        button.textContent = action.label;
+        button.addEventListener("click", () => {
+            clearTimeout(toastTimeout);
+            toast.classList.remove("show");
+            action.onClick();
+        });
+        toast.appendChild(button);
+    }
+
+    toast.classList.add("show");
     clearTimeout(toastTimeout);
-    toastTimeout = setTimeout(() => $("#toast").classList.remove("show"), 2800);
+    toastTimeout = setTimeout(() => toast.classList.remove("show"), action ? 6000 : 2800);
 }
 
 
@@ -109,6 +127,21 @@ function showToast(title, message) {
     COMÚN A TODAS LAS PÁGINAS
 ========================= */
 function applyDarkMode() { document.body.classList.toggle("dark-mode", settings.dark); }
+
+// Globito rojo en "Mensajes" del sidebar con el total de mensajes sin leer
+function renderUnreadBadge() {
+    const item = $('.sidebar__item a[href$="mensajes.html"]')?.closest(".sidebar__item");
+    if (!item) return;
+    const total = Object.values(conversations).reduce((sum, c) => sum + (c.unread || 0), 0);
+    let badge = item.querySelector(".unread-badge");
+    if (!total) { badge?.remove(); return; }
+    if (!badge) {
+        badge = document.createElement("span");
+        badge.className = "unread-badge";
+        item.appendChild(badge);
+    }
+    badge.textContent = total > 9 ? "9+" : String(total);
+}
 
 function renderSidebarAccount() {
     const avatar = $("#sidebarProfileAvatar"), name = $("#sidebarProfileName");
@@ -137,6 +170,7 @@ function deliverReplies() {
         const reply = t(AUTO_REPLIES[Math.floor(Math.random() * AUTO_REPLIES.length)]);
         c.messages.push({ id: newId(), from: "them", text: reply, subject: "", date: new Date().toISOString() });
         delete c.replyAt;
+        if (currentChat !== name) c.unread = (c.unread || 0) + 1; // sin leer hasta abrir ese chat
         changed = true;
         if (settings.message && currentChat !== name) showToast("Mensaje nuevo", `${name} te respondió.`);
     });
@@ -206,6 +240,7 @@ $("#contactForm")?.addEventListener("submit", e => {
 
 applyDarkMode();
 renderSidebarAccount();
+renderUnreadBadge();
 ensureMessageIds();
 deliverReplies();
 if (isMobile()) $("#open-menu").checked = true; // checked = menú cerrado

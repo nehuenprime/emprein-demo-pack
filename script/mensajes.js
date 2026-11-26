@@ -24,9 +24,10 @@ function renderConversations() {
                 <div class="conversation-avatar">${escapeHtml(byName(name).initials)}</div>
                 <div class="conversation-info">
                     <strong>${escapeHtml(name)}</strong>
-                    <span>${last.from === "me" ? t("Vos:") + " " : ""}${escapeHtml(last.audio ? "🎤 " + t("Mensaje de voz") : last.text)}</span>
+                    <span>${last.from === "me" ? t("Vos:") + " " : ""}${escapeHtml(last.audio ? "🎤 " + t("Mensaje de voz") + (last.duration ? " (" + formatDuration(last.duration) + ")" : "") : last.text)}</span>
                 </div>
                 ${c.pinned ? '<span class="material-symbols-outlined pin-mark" title="Destacada">star</span>' : ""}
+                ${c.unread ? `<span class="unread-badge">${c.unread}</span>` : ""}
             </button>`;
         }).join("");
     }
@@ -39,6 +40,7 @@ function openChat(name) {
     if (!p || !conversations[name]) return;
     stopRecording(true); // si había una grabación en curso en otro chat, se descarta
     currentChat = name;
+    if (conversations[name].unread) { delete conversations[name].unread; saveConversations(); } // leído
 
     $("#emptyChat").hidden = true;
     $("#chatContent").hidden = false;
@@ -52,6 +54,10 @@ function openChat(name) {
 }
 
 const REACTIONS = ["👍", "❤️", "😂", "😮", "🙏"];
+const TYPING_HTML = `
+        <div class="typing-row" role="status" aria-label="Escribiendo...">
+            <div class="message-bubble received typing"><span></span><span></span><span></span></div>
+        </div>`;
 let lastRenderKey = "";
 
 function renderChatMessages() {
@@ -59,7 +65,8 @@ function renderChatMessages() {
 
     // Si no cambiaron los mensajes ni las reacciones, no se vuelve a dibujar el chat:
     // así un audio que se está reproduciendo no se corta.
-    const key = currentChat + "|" + conversations[currentChat].messages.map(m => m.id + (m.reaction || "")).join(",");
+    const key = currentChat + "|" + (conversations[currentChat].replyAt ? "typing|" : "") +
+        conversations[currentChat].messages.map(m => m.id + (m.reaction || "")).join(",");
     if (key === lastRenderKey) return;
     lastRenderKey = key;
 
@@ -80,10 +87,10 @@ function renderChatMessages() {
                 ${m.audio
                     ? `<audio controls preload="metadata" src="${escapeHtml(m.audio)}"></audio>`
                     : escapeHtml(m.text)}
-                <small>${formatTime(m.date)}</small>
+                <small>${m.audio && m.duration ? formatDuration(m.duration) + " · " : ""}${formatTime(m.date)}</small>
             </div>
             ${m.reaction ? `<button type="button" class="message-reaction" data-react="${m.reaction}" title="Quitar reacción">${m.reaction}</button>` : ""}
-        </div>`).join("");
+        </div>`).join("") + (conversations[currentChat].replyAt ? TYPING_HTML : "");
 
     if (nearBottom) scrollChatToBottom();
 }
@@ -96,6 +103,7 @@ function scrollChatToBottom() {
 function closeChat() {
     stopRecording(true);
     currentChat = null;
+    lastRenderKey = "";
     $("#chatContent").hidden = true;
     $("#emptyChat").hidden = false;
 }
@@ -110,19 +118,36 @@ function reactToMessage(id, emoji) {
     renderConversations();
 }
 
-// Se puede borrar cualquier mensaje, tanto los tuyos como los de la otra persona
-function deleteMessage(id) {
-    const convo = conversations[currentChat];
-    if (!convo || !confirm(t("¿Eliminar este mensaje? Esta acción no se puede deshacer."))) return;
+const byDate = (a, b) => new Date(a.date) - new Date(b.date);
 
-    convo.messages = convo.messages.filter(m => m.id !== id);
-    if (!convo.messages.length) {
-        delete conversations[currentChat];
+// Se puede borrar cualquier mensaje, tanto los tuyos como los de la otra persona.
+// Se borra al instante y el toast ofrece "Deshacer" durante unos segundos.
+function deleteMessage(id) {
+    const name = currentChat;
+    const convo = conversations[name];
+    const index = convo?.messages.findIndex(m => m.id === id);
+    if (!convo || index < 0) return;
+
+    const [removed] = convo.messages.splice(index, 1);
+    const convoRemoved = !convo.messages.length;
+    if (convoRemoved) {
+        delete conversations[name];
         closeChat();
     }
     saveConversations();
     renderConversations();
-    showToast("Mensaje eliminado", "El mensaje fue borrado de la conversación.");
+
+    showToast("Mensaje eliminado", "El mensaje fue borrado de la conversación.", {
+        label: "Deshacer",
+        onClick: () => {
+            if (!conversations[name]) conversations[name] = convo;
+            conversations[name].messages.push(removed);
+            conversations[name].messages.sort(byDate);
+            saveConversations();
+            renderConversations();
+            if (convoRemoved && !currentChat) openChat(name);
+        }
+    });
 }
 
 $("#chatMessages").addEventListener("click", e => {
@@ -295,13 +320,28 @@ function togglePinChat() {
 function deleteChat() {
     if (!conversations[currentChat]) return;
     const name = currentChat;
-    if (!confirm(t(`¿Eliminar la conversación con ${name}? Se borrarán todos sus mensajes.`))) return;
+    const backup = conversations[name];
+    delete backup.replyAt; // se cancela la respuesta pendiente
 
     delete conversations[name];
     closeChat();
     saveConversations();
     renderConversations();
-    showToast("Conversación eliminada", `Se borró el chat con ${name}.`);
+
+    showToast("Conversación eliminada", `Se borró el chat con ${name}.`, {
+        label: "Deshacer",
+        onClick: () => {
+            const current = conversations[name];
+            if (current) { // si mientras tanto se escribió de nuevo, se unen los mensajes
+                current.messages = [...backup.messages, ...current.messages].sort(byDate);
+                if (backup.pinned) current.pinned = true;
+            } else {
+                conversations[name] = backup;
+            }
+            saveConversations();
+            renderConversations();
+        }
+    });
 }
 
 $("#pinChatButton").addEventListener("click", togglePinChat);
