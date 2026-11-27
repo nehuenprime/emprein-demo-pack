@@ -50,7 +50,8 @@ function openChat(name) {
 
     renderConversations();
     scrollChatToBottom();
-    $("#chatMessageInput").focus();
+    // En celulares/tablets no se enfoca solo: abriría el teclado sin que toques el campo
+    if (!isMobile() && !matchMedia("(pointer: coarse)").matches) $("#chatMessageInput").focus();
 }
 
 const REACTIONS = ["👍", "❤️", "😂", "😮", "🙏"];

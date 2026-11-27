@@ -231,8 +231,8 @@ body.dark-mode .recording-bar .chat-icon-button { background: transparent; borde
         box-shadow: 0 14px 38px rgba(35,70,42,.2);
         transform: translateX(-50%); transition: transform .25s ease;
     }
-    /* Con el teclado abierto (escribiendo) la barra se esconde para no tapar el campo */
-    body:has(input:not([type="checkbox"]):focus, textarea:focus) .bottom-nav { transform: translate(-50%, calc(100% + 40px)); }
+    /* Con el teclado virtual abierto la barra se esconde para no tapar el campo (ver common.js) */
+    body.keyboard-open .bottom-nav { transform: translate(-50%, calc(100% + 40px)); }
 
     .bottom-nav__item { position: relative; width: 50px; height: 50px; display: grid; place-items: center; border-radius: 50%; color: #657068; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background .2s, color .2s, transform .15s; }
     .bottom-nav__item .material-symbols-outlined { font-size: 27px; }

@@ -80,7 +80,18 @@ let editingProfile = false;
 
 // Migra matches viejos (objetos) a nombres
 let matches = load("empreinMatches", []).map(m => typeof m === "string" ? m : m?.name).filter(Boolean);
-let conversations = load("empreinConversations", {});
+// Limpia datos viejos o dañados del navegador (conversaciones sin mensajes, mensajes vacíos, etc.)
+function sanitizeConversations(raw) {
+    const clean = {};
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return clean;
+    Object.entries(raw).forEach(([name, c]) => {
+        if (!c || !Array.isArray(c.messages)) return;
+        c.messages = c.messages.filter(m => m && typeof m === "object" && m.date && !isNaN(new Date(m.date)));
+        if (c.messages.length) clean[name] = c;
+    });
+    return clean;
+}
+let conversations = sanitizeConversations(load("empreinConversations", {}));
 let user = load("empreinUser", null);
 let loggedIn = load("empreinSession", false) && !!user;
 const settings = {
@@ -124,7 +135,7 @@ function showToast(title, message, action) {
 
 
 /* =========================
-    COMÚN A TODAS LAS PÁGINAS
+   COMÚN A TODAS LAS PÁGINAS
 ========================= */
 function applyDarkMode() { document.body.classList.toggle("dark-mode", settings.dark); }
 
@@ -239,6 +250,26 @@ $("#contactForm")?.addEventListener("submit", e => {
     addMessage(name, "me", text, subject);
     location.href = PAGES_DIR + "mensajes.html?chat=" + encodeURIComponent(name);
 });
+
+// Detecta si el teclado virtual está abierto (el navbar inferior se esconde solo en ese caso).
+// Compara la altura visible con la última altura "sin teclado" mientras no se está escribiendo.
+(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    let baseline = Math.max(window.innerHeight, vv.height);
+    const editing = () => {
+        const el = document.activeElement;
+        return !!el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.type !== "checkbox";
+    };
+    const update = () => {
+        if (!editing()) baseline = Math.max(window.innerHeight, vv.height);
+        document.body.classList.toggle("keyboard-open", editing() && vv.height < baseline - 120);
+    };
+    vv.addEventListener("resize", update);
+    window.addEventListener("resize", update);
+    document.addEventListener("focusin", () => setTimeout(update, 300));
+    document.addEventListener("focusout", () => setTimeout(update, 100));
+})();
 
 applyDarkMode();
 renderSidebarAccount();
