@@ -245,3 +245,15 @@ body.dark-mode .recording-bar .chat-icon-button { background: transparent; borde
     body.dark-mode .bottom-nav__item.active { background: #203a26; color: #b8e4bc; }
     body.dark-mode .bottom-nav__item .unread-badge { box-shadow: 0 0 0 2px rgba(23,32,26,.95); }
 }
+
+/* =========================
+    CARGA SIN PARPADEOS DEL MENÚ
+    Un script en el <head> marca <html> con .menu-closed (si corresponde) y .no-anim;
+    common.js los quita cuando termina la carga inicial.
+========================= */
+.no-anim .sidebar, .no-anim .main, .no-anim .sidebar-backdrop, .no-anim .mobile-menu-toggle, .no-anim .sidebar__item { transition: none !important; }
+
+@media (max-width: 700px) {
+    html.menu-closed .sidebar { transform: translateX(calc(-100% - 28px)); box-shadow: none; }
+    html.menu-closed .sidebar-backdrop { opacity: 0; pointer-events: none; }
+}

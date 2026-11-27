@@ -285,3 +285,6 @@ $("#open-menu").addEventListener("change", e => {
         try { localStorage.setItem("empreinMenuCollapsed", e.target.checked ? "1" : "0"); } catch { /* ignorar */ }
     }
 });
+
+// Terminó la carga inicial: se sueltan las marcas provisionales del <head> y vuelven las animaciones del menú
+requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove("menu-closed", "no-anim")));
