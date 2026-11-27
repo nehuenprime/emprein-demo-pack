@@ -58,6 +58,7 @@ const TRANSLATIONS = {
         "Audio no disponible": "Audio unavailable", "Tu navegador no permite grabar audio.": "Your browser can't record audio.",
         "Micrófono bloqueado": "Microphone blocked", "Permití el acceso al micrófono para grabar.": "Allow microphone access to record.",
         "Deshacer": "Undo", "Escribiendo...": "Typing...", "Navegación principal": "Main navigation",
+        "Deslizá la tarjeta: ← descarta · → me interesa": "Swipe the card: ← skip · → interested",
         "No se escucha nada": "Nothing is being picked up", "Revisá que tu micrófono esté activado y sea el correcto.": "Check that your microphone is on and is the right one.",
 
         "PROYECTOS": "PROJECTS", "Proyectos destacados": "Featured projects", "Descubrí las ideas que más visitas y conexiones están generando.": "Discover the ideas getting the most visits and connections.",
@@ -143,6 +144,7 @@ const TRANSLATIONS = {
         "Audio no disponible": "Áudio indisponível", "Tu navegador no permite grabar audio.": "Seu navegador não permite gravar áudio.",
         "Micrófono bloqueado": "Microfone bloqueado", "Permití el acceso al micrófono para grabar.": "Permita o acesso ao microfone para gravar.",
         "Deshacer": "Desfazer", "Escribiendo...": "Escrevendo...", "Navegación principal": "Navegação principal",
+        "Deslizá la tarjeta: ← descarta · → me interesa": "Deslize o cartão: ← descarta · → tenho interesse",
         "No se escucha nada": "Não está captando nada", "Revisá que tu micrófono esté activado y sea el correcto.": "Verifique se o seu microfone está ligado e é o correto.",
 
         "PROYECTOS": "PROJETOS", "Proyectos destacados": "Projetos em destaque", "Descubrí las ideas que más visitas y conexiones están generando.": "Descubra as ideias que mais geram visitas e conexões.",

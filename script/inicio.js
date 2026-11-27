@@ -29,27 +29,30 @@ function nextProfile(direction) {
     }, 240);
 }
 
+// rejectProfile y likeProfile devuelven true si la tarjeta avanzó (el swipe lo usa para saber si debe volver a su lugar)
 function rejectProfile() {
-    if (animating) return;
+    if (animating) return false;
     showToast("Perfil descartado", `Seguimos buscando después de ${profiles[currentProfile].name}.`);
     nextProfile("left");
+    return true;
 }
 
 function likeProfile() {
-    if (animating) return;
+    if (animating) return false;
     const p = profiles[currentProfile];
 
     if (matches.includes(p.name)) {
         showToast("Ya era un match", `${p.name} ya estaba en tus matches.`);
     } else if (!isPremium() && matches.length >= FREE_MATCH_LIMIT) {
         showToast("Límite alcanzado", `El plan Free permite hasta ${FREE_MATCH_LIMIT} matches. Pasate a Premium.`);
-        return;
+        return false;
     } else {
         matches.push(p.name);
         saveMatches();
         if (settings.match) showToast("¡Nuevo match!", `${p.name} fue agregado a tus matches.`);
     }
     nextProfile("right");
+    return true;
 }
 
 $("#rejectButton").addEventListener("click", rejectProfile);
@@ -83,5 +86,94 @@ $("#contactFromInfo").addEventListener("click", () => {
     closeModal($("#infoModal"));
     openContactModal(profiles[currentProfile]);
 });
+
+/* =========================
+    SWIPE TIPO TINDER
+    Arrastrar la tarjeta: derecha = me interesa, izquierda = descartar.
+========================= */
+const SWIPE_DISTANCE = 110;   // px que hay que arrastrar para confirmar
+const SWIPE_FLICK = 0.5;      // px/ms: un tirón rápido también confirma
+const swipeCard = $("#profileCard");
+const stampLike = $("#stampLike");
+const stampNope = $("#stampNope");
+let drag = null;
+
+const clamp01 = n => Math.max(0, Math.min(1, n));
+
+function moveCard(dx) {
+    swipeCard.style.transform = `translateX(${dx}px) rotate(${dx / 18}deg)`;
+    stampLike.style.opacity = clamp01(dx / SWIPE_DISTANCE);
+    stampNope.style.opacity = clamp01(-dx / SWIPE_DISTANCE);
+}
+
+function resetCard() {
+    swipeCard.classList.remove("dragging");
+    swipeCard.style.transition = "";   // vuelve con la transición normal del CSS
+    swipeCard.style.transform = "";
+    swipeCard.style.opacity = "";
+    stampLike.style.opacity = "";
+    stampNope.style.opacity = "";
+}
+
+function commitSwipe(direction) {
+    const advanced = direction === "right" ? likeProfile() : rejectProfile();
+    if (!advanced) { resetCard(); return; }   // por ejemplo, límite del plan Free: la tarjeta vuelve
+
+    swipeCard.classList.remove("dragging");
+    swipeCard.style.transition = "";
+    swipeCard.style.transform = `translateX(${(direction === "right" ? 1 : -1) * Math.max(window.innerWidth, 500)}px) rotate(${direction === "right" ? 25 : -25}deg)`;
+    swipeCard.style.opacity = "0";
+
+    // Cuando ya se cargó el siguiente perfil, aparece con un fundido suave
+    setTimeout(() => {
+        swipeCard.style.transition = "none";
+        swipeCard.style.transform = "scale(.96)";
+        stampLike.style.opacity = stampNope.style.opacity = "";
+        void swipeCard.offsetWidth;
+        swipeCard.style.transition = "transform .22s ease, opacity .22s ease";
+        swipeCard.style.transform = "";
+        swipeCard.style.opacity = "";
+        setTimeout(() => { swipeCard.style.transition = ""; }, 240);
+    }, 250);
+}
+
+swipeCard.addEventListener("pointerdown", e => {
+    if (animating || e.button > 0 || e.target.closest("button, a, input, textarea, select")) return;
+    drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, moved: false, lastX: e.clientX, lastT: performance.now(), v: 0 };
+});
+
+swipeCard.addEventListener("pointermove", e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+
+    if (!drag.moved) {
+        if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;            // todavía es un toque
+        if (Math.abs(dy) > Math.abs(dx)) { drag = null; return; }    // es scroll vertical: se ignora
+        drag.moved = true;
+        swipeCard.setPointerCapture(e.pointerId);
+        swipeCard.style.transition = "none";
+        swipeCard.classList.add("dragging");
+    }
+
+    const now = performance.now();
+    drag.v = (e.clientX - drag.lastX) / Math.max(1, now - drag.lastT);   // velocidad horizontal
+    drag.lastX = e.clientX;
+    drag.lastT = now;
+    drag.dx = dx;
+    moveCard(dx);
+});
+
+function endDrag(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = drag;
+    drag = null;
+    if (!d.moved) return;
+
+    if (d.dx > SWIPE_DISTANCE || (d.v > SWIPE_FLICK && d.dx > 30)) commitSwipe("right");
+    else if (d.dx < -SWIPE_DISTANCE || (d.v < -SWIPE_FLICK && d.dx < -30)) commitSwipe("left");
+    else resetCard();
+}
+swipeCard.addEventListener("pointerup", endDrag);
+swipeCard.addEventListener("pointercancel", e => { if (drag?.id === e.pointerId) { const moved = drag.moved; drag = null; if (moved) resetCard(); } });
 
 renderProfile();
