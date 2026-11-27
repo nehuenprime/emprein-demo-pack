@@ -217,6 +217,40 @@ $("#chatMessageInput").addEventListener("input", e => {
 ========================= */
 const MAX_AUDIO_SECONDS = 60;
 let recorder = null, recStream = null, recChunks = [], recStart = 0, recTimer = null, recCancelled = false, recChat = null;
+let recAudioCtx = null, recRaf = 0, recPeak = 0, recWarned = false;
+
+// Medidor de volumen: muestra si el micrófono realmente está captando sonido
+function startLevelMeter(stream) {
+    try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        recAudioCtx = new AudioCtx();
+        recAudioCtx.resume?.();
+        const analyser = recAudioCtx.createAnalyser();
+        analyser.fftSize = 512;
+        recAudioCtx.createMediaStreamSource(stream).connect(analyser);
+        const data = new Uint8Array(analyser.fftSize);
+        recPeak = 0;
+        const bar = $("#recordingLevel");
+        const tick = () => {
+            analyser.getByteTimeDomainData(data);
+            let sum = 0;
+            for (const v of data) { const d = (v - 128) / 128; sum += d * d; }
+            const level = Math.sqrt(sum / data.length); // 0 (silencio) a 1
+            recPeak = Math.max(recPeak, level);
+            bar.style.width = Math.min(100, level * 400) + "%";
+            recRaf = requestAnimationFrame(tick);
+        };
+        tick();
+    } catch { /* sin medidor: la grabación funciona igual */ }
+}
+
+function stopLevelMeter() {
+    cancelAnimationFrame(recRaf);
+    recAudioCtx?.close().catch(() => {});
+    recAudioCtx = null;
+    const bar = $("#recordingLevel");
+    if (bar) bar.style.width = "0";
+}
 
 function formatDuration(s) {
     return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
@@ -252,9 +286,16 @@ async function startRecording() {
     recStart = Date.now();
     $("#recordingTime").textContent = "0:00";
     setRecordingUI(true);
+    recWarned = false;
+    startLevelMeter(recStream);
     recTimer = setInterval(() => {
         const secs = (Date.now() - recStart) / 1000;
         $("#recordingTime").textContent = formatDuration(secs);
+        // Si después de 2 segundos no entró nada de sonido, avisamos (micrófono mudo o equivocado)
+        if (secs > 2 && !recWarned && recAudioCtx && recPeak < 0.003) {
+            recWarned = true;
+            showToast("No se escucha nada", "Revisá que tu micrófono esté activado y sea el correcto.");
+        }
         if (secs >= MAX_AUDIO_SECONDS) stopRecording(false);
     }, 250);
 }
@@ -267,6 +308,7 @@ function stopRecording(cancel) {
 }
 
 function finishRecording() {
+    stopLevelMeter();
     const mime = (recorder.mimeType || recChunks[0]?.type || "audio/webm").split(";")[0];
     const seconds = Math.round((Date.now() - recStart) / 1000);
     const chat = recChat;

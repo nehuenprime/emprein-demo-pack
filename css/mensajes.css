@@ -98,3 +98,7 @@
 .typing-row .message-bubble span:nth-child(2) { animation-delay: .15s; }
 .typing-row .message-bubble span:nth-child(3) { animation-delay: .3s; }
 @keyframes typingDot { 0%, 60%, 100% { transform: translateY(0); opacity: .45; } 30% { transform: translateY(-4px); opacity: 1; } }
+
+/* ---------- Medidor de volumen al grabar ---------- */
+.recording-level { flex: 1; height: 6px; border-radius: 999px; background: rgba(224,59,59,.18); overflow: hidden; }
+.recording-level span { display: block; width: 0; height: 100%; border-radius: inherit; background: #e03b3b; transition: width .08s linear; }
