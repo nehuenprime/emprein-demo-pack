@@ -288,3 +288,98 @@ $("#open-menu").addEventListener("change", e => {
 
 // Terminó la carga inicial: se sueltan las marcas provisionales del <head> y vuelven las animaciones del menú
 requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove("menu-closed", "no-anim")));
+
+/* =========================
+    DESLIZAR ENTRE PÁGINAS (celular, tipo Instagram)
+    Descubrir ⇄ Matches ⇄ Mensajes ⇄ Proyectos: la página sigue al dedo y, si pasás
+    cierta distancia, se abre la siguiente (que entra desde el costado).
+========================= */
+(() => {
+    const tabs = [...$$(".bottom-nav a.bottom-nav__item")];
+    const main = $(".main");
+    const current = tabs.findIndex(a => a.classList.contains("active"));
+    if (!main || current < 0) return;   // Premium, Configuración y Perfil no forman parte del recorrido
+
+    const IGNORE = "input, textarea, select, audio, video, .conversation-list, #profileCard, .modal, [data-no-pageswipe]";
+    const DISTANCE = 0.28;   // fracción del ancho de pantalla para confirmar
+    const FLICK = 0.5;       // px/ms: un tirón rápido también confirma
+    const EDGE_RESISTANCE = 0.22;
+    let g = null, frame = 0, pendingX = 0, busy = false;
+
+    const setBodySwiping = on => {
+        clearTimeout(setBodySwiping.timer);
+        if (on) document.body.classList.add("swiping");
+        else setBodySwiping.timer = setTimeout(() => document.body.classList.remove("swiping"), 320);
+    };
+    const targetFor = dx => tabs[current + (dx < 0 ? 1 : -1)];   // deslizar a la izquierda = página siguiente
+
+    const resetMain = () => {
+        cancelAnimationFrame(frame); frame = 0;
+        main.style.transition = "";
+        main.style.transform = "";
+        main.style.willChange = "";
+        setBodySwiping(false);
+    };
+
+    document.addEventListener("pointerdown", e => {
+        if (busy || e.pointerType !== "touch" || !isMobile()) return;
+        if (!$("#open-menu").checked || $(".modal-overlay.active") || e.target.closest(IGNORE)) return;   // menú abierto, modal, etc.
+        g = { id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, active: false, lastX: e.clientX, lastT: performance.now(), v: 0 };
+    });
+
+    document.addEventListener("pointermove", e => {
+        if (!g || e.pointerId !== g.id) return;
+        const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
+
+        if (!g.active) {
+            if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+            if (Math.abs(dy) > Math.abs(dx)) { g = null; return; }   // es scroll vertical
+            g.active = true;
+            main.style.transition = "none";
+            main.style.willChange = "transform";
+            setBodySwiping(true);
+        }
+
+        const now = performance.now();
+        g.v = (e.clientX - g.lastX) / Math.max(1, now - g.lastT);
+        g.lastX = e.clientX;
+        g.lastT = now;
+        g.dx = dx;
+
+        // En los extremos (no hay página en esa dirección) la página "resiste" y vuelve
+        pendingX = targetFor(dx) ? dx : dx * EDGE_RESISTANCE;
+        if (!frame) frame = requestAnimationFrame(() => { frame = 0; main.style.transform = `translate3d(${pendingX}px, 0, 0)`; });
+    });
+
+    const finish = () => {
+        if (!g) return;
+        const s = g;
+        g = null;
+        if (!s.active) return;
+
+        const target = targetFor(s.dx);
+        const far = Math.abs(s.dx) > window.innerWidth * DISTANCE;
+        const flick = Math.abs(s.v) > FLICK && Math.abs(s.dx) > 40 && Math.sign(s.v) === Math.sign(s.dx);
+
+        if (target && (far || flick)) {
+            busy = true;
+            cancelAnimationFrame(frame); frame = 0;
+            main.style.transition = "transform .2s ease-out";
+            main.style.transform = `translate3d(${s.dx < 0 ? -100 : 100}%, 0, 0)`;
+            try { sessionStorage.setItem("empreinSlide", s.dx < 0 ? "right" : "left"); } catch { /* ignorar */ }
+            setTimeout(() => { location.href = target.href; }, 190);
+        } else {
+            main.style.transition = "transform .25s ease";
+            main.style.transform = "";
+            setTimeout(resetMain, 260);
+        }
+    };
+    document.addEventListener("pointerup", finish);
+    document.addEventListener("pointercancel", finish);
+
+    // Al volver con el botón "atrás" el navegador puede restaurar la página tal como quedó: se limpia
+    window.addEventListener("pageshow", e => { if (e.persisted) { busy = false; g = null; resetMain(); } });
+})();
+
+// La animación de entrada ya terminó: se suelta la marca del <head>
+setTimeout(() => document.documentElement.classList.remove("slide-in-left", "slide-in-right"), 700);

@@ -263,6 +263,42 @@ body.swiping .bottom-nav, body.swiping .sidebar, body.swiping .sidebar-backdrop,
     backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
 }
 @media (max-width: 700px) {
-    body.swiping .bottom-nav { background: rgba(255,255,255,.98); }
-    body.dark-mode.swiping .bottom-nav { background: rgba(23,32,26,.98); }
+    body.swiping .bottom-nav { background: rgba(255,255,255,.82); }
+    body.dark-mode.swiping .bottom-nav { background: rgba(23,32,26,.85); }
 }
+
+/* =========================
+    NAVBAR INFERIOR: efecto vidrio esmerilado (transparente + desenfoque)
+========================= */
+@media (max-width: 700px) {
+    .bottom-nav {
+        background: rgba(255,255,255,.5);
+        -webkit-backdrop-filter: blur(22px) saturate(180%);
+        backdrop-filter: blur(22px) saturate(180%);
+        border: 1px solid rgba(255,255,255,.65);
+        box-shadow: 0 10px 32px rgba(35,70,42,.16), inset 0 1px 0 rgba(255,255,255,.7);
+        transition: transform .25s ease, background-color .2s ease;
+    }
+    .bottom-nav__item { color: #3d4a41; }
+    .bottom-nav__item.active { background: rgba(71,161,81,.2); color: var(--green-dark); }
+    .bottom-nav__item .unread-badge { box-shadow: 0 0 0 2px rgba(255,255,255,.7); }
+
+    body.dark-mode .bottom-nav { background: rgba(23,32,26,.45); border-color: rgba(255,255,255,.1); box-shadow: 0 10px 32px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.08); }
+    body.dark-mode .bottom-nav__item { color: #c3cdc6; }
+    body.dark-mode .bottom-nav__item.active { background: rgba(113,189,120,.22); color: #b8e4bc; }
+    body.dark-mode .bottom-nav__item .unread-badge { box-shadow: 0 0 0 2px rgba(23,32,26,.7); }
+}
+
+/* =========================
+    DESLIZAR ENTRE PÁGINAS (ver common.js)
+========================= */
+@media (max-width: 700px) {
+    /* El navegador se ocupa del scroll vertical; el deslizamiento horizontal lo manejamos nosotros.
+       La lista de conversaciones queda libre porque tiene su propio scroll horizontal. */
+    .main, .chat-messages { touch-action: pan-y pinch-zoom; }
+
+    html.slide-in-right .main { animation: slideInRight .3s cubic-bezier(.22,.8,.3,1) backwards; }
+    html.slide-in-left .main { animation: slideInLeft .3s cubic-bezier(.22,.8,.3,1) backwards; }
+}
+@keyframes slideInRight { from { transform: translate3d(100%, 0, 0); } to { transform: none; } }
+@keyframes slideInLeft { from { transform: translate3d(-100%, 0, 0); } to { transform: none; } }
