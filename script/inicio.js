@@ -101,12 +101,35 @@ let drag = null;
 const clamp01 = n => Math.max(0, Math.min(1, n));
 
 function moveCard(dx) {
-    swipeCard.style.transform = `translateX(${dx}px) rotate(${dx / 18}deg)`;
+    swipeCard.style.transform = `translate3d(${dx}px, 0, 0) rotate(${dx / 18}deg)`;
     stampLike.style.opacity = clamp01(dx / SWIPE_DISTANCE);
     stampNope.style.opacity = clamp01(-dx / SWIPE_DISTANCE);
 }
 
+// Los eventos de movimiento pueden llegar más seguido que la pantalla se redibuja:
+// se guarda la última posición y se aplica una sola vez por cuadro.
+let pendingDx = 0, moveFrame = 0;
+function scheduleMove(dx) {
+    pendingDx = dx;
+    if (moveFrame) return;
+    moveFrame = requestAnimationFrame(() => { moveFrame = 0; moveCard(pendingDx); });
+}
+function cancelScheduledMove() {
+    cancelAnimationFrame(moveFrame);
+    moveFrame = 0;
+}
+
+// Mientras se arrastra se apagan los desenfoques (backdrop-filter) de la barra y el menú,
+// que se recalculan en cada cuadro y son lo más pesado en celulares.
+function setSwiping(on) {
+    clearTimeout(setSwiping.timer);
+    if (on) document.body.classList.add("swiping");
+    else setSwiping.timer = setTimeout(() => document.body.classList.remove("swiping"), 320);
+}
+
 function resetCard() {
+    cancelScheduledMove();
+    setSwiping(false);
     swipeCard.classList.remove("dragging");
     swipeCard.style.transition = "";   // vuelve con la transición normal del CSS
     swipeCard.style.transform = "";
@@ -119,6 +142,8 @@ function commitSwipe(direction) {
     const advanced = direction === "right" ? likeProfile() : rejectProfile();
     if (!advanced) { resetCard(); return; }   // por ejemplo, límite del plan Free: la tarjeta vuelve
 
+    cancelScheduledMove();
+    setSwiping(false);
     swipeCard.classList.remove("dragging");
     swipeCard.style.transition = "";
     swipeCard.style.transform = `translateX(${(direction === "right" ? 1 : -1) * Math.max(window.innerWidth, 500)}px) rotate(${direction === "right" ? 25 : -25}deg)`;
@@ -153,6 +178,7 @@ swipeCard.addEventListener("pointermove", e => {
         swipeCard.setPointerCapture(e.pointerId);
         swipeCard.style.transition = "none";
         swipeCard.classList.add("dragging");
+        setSwiping(true);
     }
 
     const now = performance.now();
@@ -160,7 +186,7 @@ swipeCard.addEventListener("pointermove", e => {
     drag.lastX = e.clientX;
     drag.lastT = now;
     drag.dx = dx;
-    moveCard(dx);
+    scheduleMove(dx);
 });
 
 function endDrag(e) {

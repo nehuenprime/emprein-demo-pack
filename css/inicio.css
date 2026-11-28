@@ -10,7 +10,7 @@
 .profile-counter span:first-child { color: var(--green-dark); font-weight: 800; }
 
 .card-wrapper { display: flex; justify-content: center; }
-.profile-card { position: relative; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; width: 100%; max-width: 630px; background: rgba(255,255,255,.93); border: 1px solid rgba(71,161,81,.12); border-radius: 28px; padding: 30px; box-shadow: 0 30px 80px rgba(35,70,42,.13); transition: transform .25s ease, opacity .25s ease; overflow: visible; }
+.profile-card { position: relative; will-change: transform; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; width: 100%; max-width: 630px; background: rgba(255,255,255,.93); border: 1px solid rgba(71,161,81,.12); border-radius: 28px; padding: 30px; box-shadow: 0 30px 80px rgba(35,70,42,.13); transition: transform .25s ease, opacity .25s ease; overflow: visible; }
 .card-leave-left { transform: translateX(-120px) rotate(-4deg); opacity: 0; }
 .card-leave-right { transform: translateX(120px) rotate(4deg); opacity: 0; }
 
@@ -38,7 +38,7 @@
 .action-button:hover::after { opacity: 1; transform: translateX(-50%) translateY(0); }
 
 /* ---------- Swipe tipo Tinder ---------- */
-.profile-card.dragging { cursor: grabbing; }
+.profile-card.dragging { cursor: grabbing; box-shadow: 0 14px 34px rgba(35,70,42,.16); }  /* sombra más liviana al arrastrar */
 .swipe-stamp { position: absolute; top: 26px; z-index: 2; padding: 6px 14px; border: 3px solid; border-radius: 12px; background: rgba(255,255,255,.75); font-size: 20px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; opacity: 0; pointer-events: none; transition: opacity .15s; }
 .swipe-stamp--like { left: 26px; color: var(--green); border-color: var(--green); transform: rotate(-12deg); }
 .swipe-stamp--nope { right: 26px; color: #df5252; border-color: #df5252; transform: rotate(12deg); }

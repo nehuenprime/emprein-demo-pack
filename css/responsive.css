@@ -257,3 +257,12 @@ body.dark-mode .recording-bar .chat-icon-button { background: transparent; borde
     html.menu-closed .sidebar { transform: translateX(calc(-100% - 28px)); box-shadow: none; }
     html.menu-closed .sidebar-backdrop { opacity: 0; pointer-events: none; }
 }
+
+/* Durante el swipe se apagan los desenfoques de fondo (más fluido en celulares); ver inicio.js */
+body.swiping .bottom-nav, body.swiping .sidebar, body.swiping .sidebar-backdrop, body.swiping .mobile-menu-toggle {
+    backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+}
+@media (max-width: 700px) {
+    body.swiping .bottom-nav { background: rgba(255,255,255,.98); }
+    body.dark-mode.swiping .bottom-nav { background: rgba(23,32,26,.98); }
+}
