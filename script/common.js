@@ -156,10 +156,21 @@ function renderUnreadBadge() {
     });
 }
 
+// Círculo de perfil de arriba a la derecha (celular): iniciales si hay sesión, icono de persona si no
+function renderMobileProfile() {
+    const label = $("#mobileProfileLabel");
+    if (!label) return;
+    const hasUser = loggedIn && !!user?.name;
+    label.className = hasUser ? "mobile-profile__initials" : "material-symbols-outlined";
+    label.textContent = hasUser ? initialsOf(user.name) : "person";
+    label.parentElement.classList.toggle("has-user", hasUser);
+}
+
 function renderSidebarAccount() {
     const avatar = $("#sidebarProfileAvatar"), name = $("#sidebarProfileName");
     if (avatar) avatar.textContent = loggedIn ? initialsOf(user.name) : "👤";
     if (name) name.textContent = loggedIn ? user.name.split(" ")[0] : "Mi perfil";
+    renderMobileProfile();
 }
 
 // Los mensajes y respuestas simuladas viven en localStorage, así sobreviven al cambiar de página

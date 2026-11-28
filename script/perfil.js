@@ -15,6 +15,7 @@ function renderAccount() {
     $("#profileLoggedIn").hidden = !loggedIn;
     $("#sidebarProfileAvatar").textContent = loggedIn ? initialsOf(user.name) : "👤";
     $("#sidebarProfileName").textContent = loggedIn ? user.name.split(" ")[0] : "Mi perfil";
+    renderMobileProfile();
 
     if (!loggedIn) return;
     $("#accountAvatar").textContent = initialsOf(user.name);

@@ -259,11 +259,11 @@ body.dark-mode .recording-bar .chat-icon-button { background: transparent; borde
 }
 
 /* Durante el swipe se apagan los desenfoques de fondo (más fluido en celulares); ver inicio.js */
-body.swiping .bottom-nav, body.swiping .sidebar, body.swiping .sidebar-backdrop, body.swiping .mobile-menu-toggle {
+body.swiping .bottom-nav, body.swiping .mobile-profile, body.swiping .sidebar, body.swiping .sidebar-backdrop, body.swiping .mobile-menu-toggle {
     backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
 }
 @media (max-width: 700px) {
-    body.swiping .bottom-nav { background: rgba(255,255,255,.82); }
+    body.swiping .bottom-nav, body.swiping .mobile-profile:not(.has-user) { background: rgba(255,255,255,.82); }
     body.dark-mode.swiping .bottom-nav { background: rgba(23,32,26,.85); }
 }
 
@@ -302,3 +302,33 @@ body.swiping .bottom-nav, body.swiping .sidebar, body.swiping .sidebar-backdrop,
 }
 @keyframes slideInRight { from { transform: translate3d(100%, 0, 0); } to { transform: none; } }
 @keyframes slideInLeft { from { transform: translate3d(-100%, 0, 0); } to { transform: none; } }
+
+/* =========================
+    CÍRCULO DE PERFIL (arriba a la derecha, solo celular)
+========================= */
+.mobile-profile { display: none; }
+
+@media (max-width: 700px) {
+    /* más espacio arriba para que el círculo no tape los títulos */
+    .main, body:has(#open-menu:checked) .main { padding-top: calc(70px + env(safe-area-inset-top)); }
+
+    .mobile-profile {
+        position: fixed; top: calc(12px + env(safe-area-inset-top)); right: 14px; z-index: 40;
+        width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%;
+        color: #3d4a41; text-decoration: none; -webkit-tap-highlight-color: transparent;
+        background: rgba(255,255,255,.5);
+        -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%);
+        border: 1px solid rgba(255,255,255,.65);
+        box-shadow: 0 8px 24px rgba(35,70,42,.16), inset 0 1px 0 rgba(255,255,255,.7);
+        transition: transform .15s ease, box-shadow .2s ease;
+    }
+    .mobile-profile:active { transform: scale(.9); }
+    .mobile-profile .material-symbols-outlined { font-size: 26px; }
+    .mobile-profile__initials { font-size: 14px; font-weight: 800; letter-spacing: .5px; }
+    .mobile-profile.has-user { background: linear-gradient(145deg, var(--green), #71bd78); border-color: rgba(255,255,255,.5); color: #fff; }
+    .mobile-profile.active { box-shadow: 0 0 0 2px var(--green), 0 8px 24px rgba(35,70,42,.16); }
+
+    body.dark-mode .mobile-profile { background: rgba(23,32,26,.45); border-color: rgba(255,255,255,.1); color: #c3cdc6; box-shadow: 0 8px 24px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.08); }
+    body.dark-mode .mobile-profile.has-user { background: linear-gradient(145deg, var(--green), #3f8a49); color: #fff; }
+    body.dark-mode .mobile-profile.active { box-shadow: 0 0 0 2px #71bd78, 0 8px 24px rgba(0,0,0,.4); }
+}
