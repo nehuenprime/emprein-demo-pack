@@ -172,3 +172,12 @@ textarea { min-height: 130px; resize: vertical; }
 /* ---------- Mensajes sin leer ---------- */
 .unread-badge { min-width: 18px; height: 18px; padding: 0 5px; display: grid; place-items: center; border-radius: 999px; background: #e03b3b; color: #fff; font-size: 10px; font-weight: 800; line-height: 1; }
 .sidebar__item .unread-badge { position: absolute; top: 6px; right: 8px; }
+
+/* ---------- Cartel de confirmación (cerrar sesión) ---------- */
+.modal--confirm { width: min(400px, 100%); text-align: center; }
+.confirm-icon { width: 56px; height: 56px; margin: 0 auto 16px; display: grid; place-items: center; border-radius: 18px; background: #fff2f2; color: #b64141; }
+.confirm-icon .material-symbols-outlined { font-size: 28px; }
+.confirm-title { font-size: 22px; }
+.modal--confirm .contact-description { margin-top: 10px; }
+.modal-actions { display: flex; gap: 10px; margin-top: 24px; }
+.modal-actions .secondary-button, .modal-actions .danger-button { flex: 1; margin-top: 0; }

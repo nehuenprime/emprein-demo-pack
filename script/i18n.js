@@ -58,6 +58,8 @@ const TRANSLATIONS = {
         "Audio no disponible": "Audio unavailable", "Tu navegador no permite grabar audio.": "Your browser can't record audio.",
         "Micrófono bloqueado": "Microphone blocked", "Permití el acceso al micrófono para grabar.": "Allow microphone access to record.",
         "Deshacer": "Undo", "Escribiendo...": "Typing...", "Navegación principal": "Main navigation",
+        "¿Cerrar sesión?": "Log out?", "Vas a salir de tu cuenta. Tus datos quedan guardados para volver a entrar cuando quieras.": "You're about to leave your account. Your data stays saved so you can log back in anytime.",
+        "Cancelar": "Cancel", "Sí, cerrar sesión": "Yes, log out",
         "Deslizá la tarjeta: ← descarta · → me interesa": "Swipe the card: ← skip · → interested",
         "No se escucha nada": "Nothing is being picked up", "Revisá que tu micrófono esté activado y sea el correcto.": "Check that your microphone is on and is the right one.",
 
@@ -144,6 +146,8 @@ const TRANSLATIONS = {
         "Audio no disponible": "Áudio indisponível", "Tu navegador no permite grabar audio.": "Seu navegador não permite gravar áudio.",
         "Micrófono bloqueado": "Microfone bloqueado", "Permití el acceso al micrófono para grabar.": "Permita o acesso ao microfone para gravar.",
         "Deshacer": "Desfazer", "Escribiendo...": "Escrevendo...", "Navegación principal": "Navegação principal",
+        "¿Cerrar sesión?": "Sair da conta?", "Vas a salir de tu cuenta. Tus datos quedan guardados para volver a entrar cuando quieras.": "Você vai sair da sua conta. Seus dados continuam salvos para você entrar de novo quando quiser.",
+        "Cancelar": "Cancelar", "Sí, cerrar sesión": "Sim, sair",
         "Deslizá la tarjeta: ← descarta · → me interesa": "Deslize o cartão: ← descarta · → tenho interesse",
         "No se escucha nada": "Não está captando nada", "Revisá que tu micrófono esté activado y sea el correcto.": "Verifique se o seu microfone está ligado e é o correto.",
 

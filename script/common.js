@@ -216,15 +216,49 @@ function ensureMessageIds() {
     if (changed) saveConversations();
 }
 
-function logout(e) {
-    e?.preventDefault();
-    if (!loggedIn) return;
+// Cierra la sesión de verdad (se llama recién después de confirmar)
+function doLogout() {
     loggedIn = false;
     editingProfile = false;
     save("empreinSession", false);
     showToast("Sesión cerrada", "Tu cuenta sigue guardada para volver a entrar.");
     (window.renderAccount || renderSidebarAccount)();
     window.showAuthTab?.("login");
+}
+
+// "Salir" y "Cerrar sesión" no cierran al instante: primero piden confirmación
+function logout(e) {
+    e?.preventDefault();
+    if (!loggedIn) return;
+    openLogoutConfirm();
+}
+
+function openLogoutConfirm() {
+    let modal = $("#logoutModal");
+    if (!modal) {
+        modal = document.createElement("div");
+        modal.className = "modal-overlay";
+        modal.id = "logoutModal";
+        modal.setAttribute("role", "dialog");
+        modal.setAttribute("aria-modal", "true");
+        modal.setAttribute("aria-labelledby", "logoutTitle");
+        modal.innerHTML = `
+            <div class="modal modal--confirm">
+                <div class="confirm-icon"><span class="material-symbols-outlined">logout</span></div>
+                <h2 class="confirm-title" id="logoutTitle">¿Cerrar sesión?</h2>
+                <p class="contact-description">Vas a salir de tu cuenta. Tus datos quedan guardados para volver a entrar cuando quieras.</p>
+                <div class="modal-actions">
+                    <button type="button" class="secondary-button" id="logoutCancel">Cancelar</button>
+                    <button type="button" class="danger-button" id="logoutConfirm">Sí, cerrar sesión</button>
+                </div>
+            </div>`;
+        document.body.appendChild(modal);
+        modal.addEventListener("click", ev => { if (ev.target === modal) closeModal(modal); });   // tocar afuera cancela
+        $("#logoutCancel").addEventListener("click", () => closeModal(modal));
+        $("#logoutConfirm").addEventListener("click", () => { closeModal(modal); doLogout(); });
+    }
+    modal.classList.add("active");
+    setTimeout(() => $("#logoutCancel")?.focus(), 50);   // el foco queda en "Cancelar": es la opción segura
 }
 
 function openContactModal(profile) {
