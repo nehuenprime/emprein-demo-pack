@@ -324,6 +324,36 @@ requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement
     };
     const targetFor = dx => tabs[current + (dx < 0 ? 1 : -1)];   // deslizar a la izquierda = página siguiente
 
+    // --- Precarga de las páginas vecinas (HTML + su CSS y JS) para que al deslizar ya estén en caché ---
+    const base = ($('link[href*="css/base.css"]')?.href || "").replace(/css\/base\.css.*$/, "");
+    const warmed = new Set();
+    const warm = tab => {
+        if (!tab || warmed.has(tab.href)) return;
+        warmed.add(tab.href);
+        const stem = new URL(tab.href).pathname.split("/").pop().replace(".html", "") || "index";
+        const name = stem === "index" ? "inicio" : stem;
+        [tab.href, `${base}css/${name}.css`, `${base}script/${name}.js`].forEach(url => {
+            const link = document.createElement("link");
+            link.rel = "prefetch";
+            link.href = url;
+            document.head.appendChild(link);
+        });
+    };
+    if (isMobile()) (window.requestIdleCallback || setTimeout)(() => { warm(tabs[current - 1]); warm(tabs[current + 1]); }, { timeout: 1500 });
+
+    // Pantalla "esqueleto": entra por el lado opuesto mientras la página real termina de cargar
+    const showSkeleton = fromSide => {
+        const sk = document.createElement("div");
+        sk.className = "page-skeleton";
+        sk.setAttribute("aria-hidden", "true");
+        sk.innerHTML = '<span class="sk sk-label"></span><span class="sk sk-title"></span><span class="sk sk-text"></span><span class="sk sk-text short"></span><div class="sk sk-card"></div><div class="sk sk-card"></div>';
+        sk.style.transform = `translate3d(${fromSide === "right" ? 100 : -100}%, 0, 0)`;
+        document.body.appendChild(sk);
+        void sk.offsetWidth;
+        sk.style.transition = "transform .2s cubic-bezier(.22,.8,.3,1)";
+        sk.style.transform = "none";
+    };
+
     const resetMain = () => {
         cancelAnimationFrame(frame); frame = 0;
         main.style.transition = "";
@@ -346,6 +376,7 @@ requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement
             if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
             if (Math.abs(dy) > Math.abs(dx)) { g = null; return; }   // es scroll vertical
             g.active = true;
+            warm(targetFor(dx));
             main.style.transition = "none";
             main.style.willChange = "transform";
             setBodySwiping(true);
@@ -375,10 +406,18 @@ requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement
         if (target && (far || flick)) {
             busy = true;
             cancelAnimationFrame(frame); frame = 0;
-            main.style.transition = "transform .2s ease-out";
+            main.style.transition = "transform .16s ease-out";
             main.style.transform = `translate3d(${s.dx < 0 ? -100 : 100}%, 0, 0)`;
-            try { sessionStorage.setItem("empreinSlide", s.dx < 0 ? "right" : "left"); } catch { /* ignorar */ }
-            setTimeout(() => { location.href = target.href; }, 190);
+            showSkeleton(s.dx < 0 ? "right" : "left");
+            try { sessionStorage.setItem("empreinSlide", "skeleton"); } catch { /* ignorar */ }
+            setTimeout(() => { location.href = target.href; }, 130);
+            // Si por algún motivo la página nueva no llega (sin conexión), se vuelve a la actual
+            setTimeout(() => {
+                $$(".page-skeleton").forEach(el => el.remove());
+                try { sessionStorage.removeItem("empreinSlide"); } catch { /* ignorar */ }
+                busy = false;
+                resetMain();
+            }, 6000);
         } else {
             main.style.transition = "transform .25s ease";
             main.style.transform = "";
@@ -389,8 +428,8 @@ requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement
     document.addEventListener("pointercancel", finish);
 
     // Al volver con el botón "atrás" el navegador puede restaurar la página tal como quedó: se limpia
-    window.addEventListener("pageshow", e => { if (e.persisted) { busy = false; g = null; resetMain(); } });
+    window.addEventListener("pageshow", e => { if (e.persisted) { busy = false; g = null; $$(".page-skeleton").forEach(el => el.remove()); resetMain(); } });
 })();
 
 // La animación de entrada ya terminó: se suelta la marca del <head>
-setTimeout(() => document.documentElement.classList.remove("slide-in-left", "slide-in-right"), 700);
+setTimeout(() => document.documentElement.classList.remove("slide-in-left", "slide-in-right", "slide-in-skeleton"), 700);
