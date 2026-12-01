@@ -177,6 +177,37 @@
 
             </div>
 
+            <div class="account-profile" id="profileEdit" hidden>
+
+                <form class="account-form" id="editForm">
+                    <div class="form-heading">
+                        <span class="material-symbols-outlined">manage_accounts</span>
+                        <div><h2>Editar perfil</h2><p>Actualizá tus datos cuando quieras.</p></div>
+                    </div>
+
+                    <label for="editName">Nombre completo</label>
+                    <input type="text" id="editName" autocomplete="name" required>
+
+                    <label for="editEmail">Email</label>
+                    <input type="email" id="editEmail" autocomplete="email" required>
+
+                    <label for="editRole">Rol</label>
+                    <input type="text" id="editRole" placeholder="Ej: Desarrollador, emprendedor, inversor..." required>
+
+                    <label for="editIdea">Idea o proyecto</label>
+                    <textarea id="editIdea" placeholder="Contá brevemente qué estás construyendo o qué buscás."></textarea>
+
+                    <label for="editPassword">Nueva contraseña (opcional)</label>
+                    <input type="password" id="editPassword" autocomplete="new-password" placeholder="Dejalo vacío para mantener la actual">
+
+                    <div class="form-actions">
+                        <button type="button" class="secondary-button" id="editCancelButton">Cancelar</button>
+                        <button type="submit" class="primary-button">Guardar cambios</button>
+                    </div>
+                </form>
+
+            </div>
+
         </section>
 
     </main>

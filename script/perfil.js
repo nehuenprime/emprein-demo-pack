@@ -11,8 +11,10 @@ $("#showRegisterButton").addEventListener("click", () => showAuthTab("register")
 $("#showLoginButton").addEventListener("click", () => showAuthTab("login"));
 
 function renderAccount() {
+    const editing = loggedIn && editingProfile;
     $("#profileGuest").hidden = loggedIn;
-    $("#profileLoggedIn").hidden = !loggedIn;
+    $("#profileLoggedIn").hidden = !loggedIn || editing;
+    $("#profileEdit").hidden = !editing;
     $("#sidebarProfileAvatar").textContent = loggedIn ? initialsOf(user.name) : "👤";
     $("#sidebarProfileName").textContent = loggedIn ? user.name.split(" ")[0] : "Mi perfil";
     renderMobileProfile();
@@ -34,26 +36,19 @@ $("#registerForm").addEventListener("submit", async e => {
     const role = $("#registerRole").value.trim();
     const idea = $("#registerIdea").value.trim();
 
-    if (!editingProfile && password.length < 6) {
-        showToast("Contraseña débil", "Usá al menos 6 caracteres.");
-        return;
-    }
-    if (password && password.length < 6) {
+    if (password.length < 6) {
         showToast("Contraseña débil", "Usá al menos 6 caracteres.");
         return;
     }
 
-    const passwordHash = password ? await hashPassword(password) : user.passwordHash;
-    user = { name, email, role, idea, passwordHash, plan: user?.plan && editingProfile ? user.plan : "Free" };
+    const passwordHash = await hashPassword(password);
+    user = { name, email, role, idea, passwordHash, plan: "Free" };
     loggedIn = true;
+    editingProfile = false;
     saveUser();
     save("empreinSession", true);
 
-    showToast(editingProfile ? "Perfil actualizado" : "Cuenta creada",
-        editingProfile ? "Tus cambios se guardaron." : `Bienvenido a Emprein, ${name.split(" ")[0]}.`);
-
-    editingProfile = false;
-    $("#registerPassword").required = true;
+    showToast("Cuenta creada", `Bienvenido a Emprein, ${name.split(" ")[0]}.`);
     $("#registerForm").reset();
     renderAccount();
 });
@@ -78,17 +73,58 @@ $("#loginForm").addEventListener("submit", async e => {
     renderAccount();
 });
 
-$("#editProfileButton").addEventListener("click", () => {
+/* =========================
+    EDITAR PERFIL (formulario propio, separado de "Crear cuenta")
+========================= */
+function openEditProfile() {
+    if (!loggedIn) return;
     editingProfile = true;
-    $("#registerName").value = user.name;
-    $("#registerEmail").value = user.email;
-    $("#registerRole").value = user.role || "";
-    $("#registerIdea").value = user.idea || "";
-    $("#registerPassword").required = false;
-    $("#registerPassword").placeholder = t("Dejalo vacío para mantener la actual");
-    loggedIn = false; // muestra el formulario; se restaura al guardar
+    $("#editName").value = user.name;
+    $("#editEmail").value = user.email;
+    $("#editRole").value = user.role || "";
+    $("#editIdea").value = user.idea || "";
+    $("#editPassword").value = "";
     renderAccount();
-    showAuthTab("register");
+    window.scrollTo({ top: 0 });
+    $("#editName").focus();
+}
+
+function closeEditProfile() {
+    editingProfile = false;
+    $("#editForm").reset();
+    renderAccount();
+}
+
+$("#editProfileButton").addEventListener("click", openEditProfile);
+$("#editCancelButton").addEventListener("click", closeEditProfile);
+
+$("#editForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const name = $("#editName").value.trim();
+    const email = $("#editEmail").value.trim().toLowerCase();
+    const role = $("#editRole").value.trim();
+    const idea = $("#editIdea").value.trim();
+    const password = $("#editPassword").value;
+
+    if (!name || !role) {
+        showToast("Faltan datos", "Completá tu nombre y tu rol para guardar.");
+        return;
+    }
+    if (password && password.length < 6) {
+        showToast("Contraseña débil", "Usá al menos 6 caracteres.");
+        return;
+    }
+
+    // Se conservan el plan y la contraseña actual, salvo que se haya escrito una nueva
+    user = { ...user, name, email, role, idea };
+    if (password) {
+        user.passwordHash = await hashPassword(password);
+        delete user.password;   // cuentas viejas guardaban la contraseña en texto plano
+    }
+    saveUser();
+
+    showToast("Perfil actualizado", "Tus cambios se guardaron.");
+    closeEditProfile();
 });
 
 $("#profileLogoutButton").addEventListener("click", logout);

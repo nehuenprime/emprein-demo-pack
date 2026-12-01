@@ -23,3 +23,8 @@
 .account-detail-card strong { line-height: 1.45; }
 .account-actions { display: flex; gap: 12px; margin-top: 22px; }
 .account-actions .secondary-button, .account-actions .danger-button { margin-top: 0; }
+
+/* ---------- Editar perfil ---------- */
+.form-actions { display: flex; gap: 12px; margin-top: 24px; }
+.form-actions .secondary-button, .form-actions .primary-button { flex: 1; margin-top: 0; }
+@media (max-width: 420px) { .form-actions { flex-direction: column-reverse; } }
