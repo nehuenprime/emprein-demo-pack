@@ -28,3 +28,7 @@
 .form-actions { display: flex; gap: 12px; margin-top: 24px; }
 .form-actions .secondary-button, .form-actions .primary-button { flex: 1; margin-top: 0; }
 @media (max-width: 420px) { .form-actions { flex-direction: column-reverse; } }
+
+#accountStatus:empty { display: none; }
+#googleButton { margin: 0 0 16px; }
+#profileInboxLink { text-align: center; }

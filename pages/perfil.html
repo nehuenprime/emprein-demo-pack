@@ -10,9 +10,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet">
-    <link rel="stylesheet" href="../css/base.css">
-    <link rel="stylesheet" href="../css/perfil.css">
-    <link rel="stylesheet" href="../css/responsive.css">
+    <link vite-ignore rel="stylesheet" href="../css/base.css">
+    <link vite-ignore rel="stylesheet" href="../css/perfil.css">
+    <link vite-ignore rel="stylesheet" href="../css/responsive.css">
 </head>
 
 <body>
@@ -102,11 +102,13 @@
                 <div>
                     <span class="section-label">PERFIL</span>
                     <h1>Tu cuenta</h1>
-                    <p>Creá un perfil simbólico para probar el flujo de registro, sesión y cierre de sesión.</p>
+                    <p>Creá tu cuenta para guardar tu perfil y conversar con otras personas.</p>
                 </div>
             </div>
 
             <div class="account-auth" id="profileGuest">
+                <p class="auth-note" id="accountStatus" role="status">Cargando la cuenta…</p>
+                <button type="button" class="secondary-button" id="googleButton" disabled>Continuar con Google</button>
 
                 <div class="auth-tabs">
                     <button type="button" class="auth-tab active" id="showRegisterButton">Crear cuenta</button>
@@ -120,26 +122,26 @@
                     </div>
 
                     <label for="registerName">Nombre completo</label>
-                    <input type="text" id="registerName" autocomplete="name" required>
+                    <input type="text" id="registerName" maxlength="100" autocomplete="name" required>
 
                     <label for="registerEmail">Email</label>
                     <input type="email" id="registerEmail" autocomplete="email" required>
 
                     <label for="registerPassword">Contraseña</label>
-                    <input type="password" id="registerPassword" autocomplete="new-password" required>
+                    <input type="password" id="registerPassword" minlength="8" autocomplete="new-password" required>
 
                     <label for="registerRole">Rol</label>
-                    <input type="text" id="registerRole" placeholder="Ej: Desarrollador, emprendedor, inversor..." required>
+                    <input type="text" id="registerRole" maxlength="100" placeholder="Ej: Desarrollador, emprendedor, inversor..." required>
                     <label for="registerIdea">Idea o proyecto</label>
-                    <textarea id="registerIdea" placeholder="Contá brevemente qué estás construyendo o qué buscás."></textarea>
+                    <textarea id="registerIdea" maxlength="2000" placeholder="Contá brevemente qué estás construyendo o qué buscás."></textarea>
 
-                    <button type="submit" class="primary-button">Crear cuenta</button>
+                    <button type="submit" class="primary-button" disabled>Crear cuenta</button>
                 </form>
 
                 <form class="account-form" id="loginForm" hidden>
                     <div class="form-heading">
                         <span class="material-symbols-outlined">login</span>
-                        <div><h2>Iniciar sesión</h2><p>Ingresá con la cuenta que creaste en este navegador.</p></div>
+                        <div><h2>Iniciar sesión</h2><p>Ingresá con tu correo y contraseña.</p></div>
                     </div>
 
                     <label for="loginEmail">Email</label>
@@ -147,8 +149,7 @@
 
                     <label for="loginPassword">Contraseña</label>
                     <input type="password" id="loginPassword" autocomplete="current-password" required>
-                    <button type="submit" class="primary-button">Entrar</button>
-                    <p class="auth-note">Esta cuenta será solo una simulación local. No usaremos autenticación real todavía.</p>
+                    <button type="submit" class="primary-button" disabled>Entrar</button>
                 </form>
 
             </div>
@@ -171,6 +172,7 @@
                 </div>
 
                 <div class="account-actions">
+                    <a class="secondary-button" href="mensajes.html?mode=real" id="profileInboxLink">Mensajes reales</a>
                     <button type="button" class="secondary-button" id="editProfileButton">Editar perfil</button>
                     <button type="button" class="danger-button" id="profileLogoutButton">Cerrar sesión</button>
                 </div>
@@ -186,19 +188,19 @@
                     </div>
 
                     <label for="editName">Nombre completo</label>
-                    <input type="text" id="editName" autocomplete="name" required>
+                    <input type="text" id="editName" maxlength="100" autocomplete="name" required>
 
                     <label for="editEmail">Email</label>
                     <input type="email" id="editEmail" autocomplete="email" required>
 
                     <label for="editRole">Rol</label>
-                    <input type="text" id="editRole" placeholder="Ej: Desarrollador, emprendedor, inversor..." required>
+                    <input type="text" id="editRole" maxlength="100" placeholder="Ej: Desarrollador, emprendedor, inversor...">
 
                     <label for="editIdea">Idea o proyecto</label>
-                    <textarea id="editIdea" placeholder="Contá brevemente qué estás construyendo o qué buscás."></textarea>
+                    <textarea id="editIdea" maxlength="2000" placeholder="Contá brevemente qué estás construyendo o qué buscás."></textarea>
 
                     <label for="editPassword">Nueva contraseña (opcional)</label>
-                    <input type="password" id="editPassword" autocomplete="new-password" placeholder="Dejalo vacío para mantener la actual">
+                    <input type="password" id="editPassword" minlength="8" autocomplete="new-password" placeholder="Dejalo vacío para mantener la actual">
 
                     <div class="form-actions">
                         <button type="button" class="secondary-button" id="editCancelButton">Cancelar</button>
@@ -221,9 +223,10 @@
         </div>
     </div>
 
-    <script src="../script/i18n.js"></script>
-    <script src="../script/common.js"></script>
-    <script src="../script/perfil.js"></script>
+    <script vite-ignore src="../script/i18n.js"></script>
+    <script vite-ignore src="../script/common.js"></script>
+    <script vite-ignore src="../script/perfil.js"></script>
 
+    <script type="module" src="../src/main.ts"></script>
 </body>
 </html>

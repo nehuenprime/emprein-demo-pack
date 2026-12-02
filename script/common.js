@@ -67,12 +67,6 @@ const byName = name => profiles.find(p => p.name === name);
 const isMobile = () => matchMedia("(max-width: 700px)").matches;
 const formatTime = iso => new Date(iso).toLocaleTimeString(LOCALES[LANG], { hour: "2-digit", minute: "2-digit" });
 
-async function hashPassword(text) {
-    if (!crypto?.subtle) return btoa(unescape(encodeURIComponent(text)));
-    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
-}
-
 let currentProfile = 0;
 let animating = false;
 let currentChat = null;
@@ -92,8 +86,16 @@ function sanitizeConversations(raw) {
     return clean;
 }
 let conversations = sanitizeConversations(load("empreinConversations", {}));
-let user = load("empreinUser", null);
-let loggedIn = load("empreinSession", false) && !!user;
+let user = null;
+let loggedIn = false;
+window.addEventListener("emprein:account", ({ detail }) => {
+    const changed = user?.id !== detail?.id;
+    user = detail && { ...detail, plan: load("empreinDemoPlan:" + detail.id, "Free") };
+    loggedIn = Boolean(user);
+    if (changed) editingProfile = false;
+    (window.renderAccount || renderSidebarAccount)();
+    window.renderPremiumButton?.();
+});
 const settings = {
     match: true, message: true, email: false, public: true,
     ...load("empreinSettings", {}),
@@ -104,7 +106,7 @@ const isPremium = () => loggedIn && user?.plan === "Premium";
 const hasConversation = name => (conversations[name]?.messages?.length || 0) > 0;
 const saveMatches = () => save("empreinMatches", matches);
 const saveConversations = () => { save("empreinConversations", conversations); renderUnreadBadge(); };
-const saveUser = () => save("empreinUser", user);
+const saveDemoPlan = () => save("empreinDemoPlan:" + user.id, user.plan);
 
 // action (opcional): { label, onClick } agrega un botón al toast (por ejemplo "Deshacer")
 let toastTimeout;
@@ -217,13 +219,14 @@ function ensureMessageIds() {
 }
 
 // Cierra la sesión de verdad (se llama recién después de confirmar)
-function doLogout() {
-    loggedIn = false;
-    editingProfile = false;
-    save("empreinSession", false);
-    showToast("Sesión cerrada", "Tu cuenta sigue guardada para volver a entrar.");
-    (window.renderAccount || renderSidebarAccount)();
-    window.showAuthTab?.("login");
+async function doLogout() {
+    try {
+        await window.empreinAccount.logout();
+        showToast("Sesión cerrada", "Tu cuenta sigue guardada para volver a entrar.");
+        window.showAuthTab?.("login");
+    } catch {
+        showToast("No se pudo cerrar la sesión", "Probá de nuevo.");
+    }
 }
 
 // "Salir" y "Cerrar sesión" no cierran al instante: primero piden confirmación
