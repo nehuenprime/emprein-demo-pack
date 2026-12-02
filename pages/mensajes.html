@@ -10,9 +10,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet">
-    <link rel="stylesheet" href="../css/base.css">
-    <link rel="stylesheet" href="../css/mensajes.css">
-    <link rel="stylesheet" href="../css/responsive.css">
+    <link vite-ignore rel="stylesheet" href="../css/base.css">
+    <link vite-ignore rel="stylesheet" href="../css/mensajes.css">
+    <link vite-ignore rel="stylesheet" href="../css/responsive.css">
 </head>
 
 <body>
@@ -106,7 +106,61 @@
                 </div>
             </div>
 
-            <div class="messages-layout">
+            <div class="inbox-modes" role="group" aria-label="Tipo de conversaciones">
+                <button type="button" class="secondary-button" id="realTab" aria-pressed="false">Mensajes reales</button>
+                <button type="button" class="secondary-button" id="demoTab" aria-pressed="true">Chats de prueba</button>
+            </div>
+
+            <div id="realInbox" hidden>
+                <p id="inboxStatus" role="status"></p>
+                <a id="inboxAuthLink" href="perfil.html">Iniciar sesión o crear una cuenta</a>
+                <div id="inboxControls" hidden>
+                    <div class="inbox-tools">
+                        <div class="inbox-field">
+                            <label for="shareLink">Tu enlace de contacto</label>
+                            <input id="shareLink" type="url" readonly>
+                            <button class="secondary-button" type="button" id="shareContact">Copiar enlace</button>
+                        </div>
+                        <form class="inbox-field" id="contactForm">
+                            <label for="contactCode">Enlace o código de la otra persona</label>
+                            <input id="contactCode" type="text" maxlength="2048" required autocomplete="off" spellcheck="false">
+                            <button class="secondary-button" type="submit" id="contactButton">Abrir chat</button>
+                        </form>
+                    </div>
+                    <p id="contactStatus" role="status"></p>
+                    <div class="messages-layout">
+                        <aside class="conversation-panel">
+                            <div class="conversation-panel__header"><h2>Conversaciones</h2></div>
+                            <div id="realConversationList" class="conversation-list"></div>
+                        </aside>
+                        <section class="chat-panel">
+                            <div class="empty-chat" id="realEmptyChat">
+                                <span class="material-symbols-outlined">forum</span>
+                                <h3>Abrí un chat</h3>
+                                <p>Usá el enlace o el código de otra persona para empezar.</p>
+                            </div>
+                            <div id="realChat" class="chat-content" hidden>
+                                <header class="chat-header">
+                                    <div class="chat-person">
+                                        <div><h3 id="realChatName"></h3><p id="realChatRole"></p></div>
+                                    </div>
+                                </header>
+                                <button type="button" class="secondary-button" id="loadOlder" hidden>Cargar anteriores</button>
+                                <div class="chat-messages" id="realChatMessages"></div>
+                                <p id="realMessageStatus" role="status"></p>
+                                <form class="chat-form" id="realChatForm">
+                                    <textarea id="realMessageInput" rows="2" maxlength="4000" required aria-label="Mensaje" placeholder="Escribí un mensaje..."></textarea>
+                                    <button type="submit" class="chat-send-button" id="realSend" aria-label="Enviar mensaje">
+                                        <span class="material-symbols-outlined">send</span>
+                                    </button>
+                                </form>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+            </div>
+
+            <div class="messages-layout" id="demoInbox">
 
                 <aside class="conversation-panel">
                     <div class="conversation-panel__header">
@@ -193,9 +247,10 @@
         </div>
     </div>
 
-    <script src="../script/i18n.js"></script>
-    <script src="../script/common.js"></script>
-    <script src="../script/mensajes.js"></script>
+    <script vite-ignore src="../script/i18n.js"></script>
+    <script vite-ignore src="../script/common.js"></script>
+    <script vite-ignore src="../script/mensajes.js"></script>
 
+    <script type="module" src="../src/main.ts"></script>
 </body>
 </html>

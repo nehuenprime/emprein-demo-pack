@@ -11,7 +11,7 @@ $("#premiumButton").addEventListener("click", () => {
         return;
     }
     user.plan = isPremium() ? "Free" : "Premium";
-    saveUser();
+    saveDemoPlan();
     renderPremiumButton();
     showToast(isPremium() ? "Premium activado" : "Plan Free", isPremium()
         ? "Demo: sin pago real. Ya no tenés límite de matches."

@@ -102,3 +102,21 @@
 /* ---------- Medidor de volumen al grabar ---------- */
 .recording-level { flex: 1; height: 6px; border-radius: 999px; background: rgba(224,59,59,.18); overflow: hidden; }
 .recording-level span { display: block; width: 0; height: 100%; border-radius: inherit; background: #e03b3b; transition: width .08s linear; }
+
+.inbox-modes { display: flex; flex-wrap: wrap; gap: .6rem; margin-bottom: 1rem; }
+.inbox-modes [aria-pressed="true"] { background: #276d33; color: white; border-color: #276d33; }
+.inbox-tools { display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: .5rem; }
+.inbox-field { flex: 1 1 16rem; display: grid; gap: .4rem; min-width: 0; }
+.inbox-field input { font: inherit; padding: .65rem; border: 1px solid #91b597; border-radius: .7rem; width: 100%; }
+.inbox-field button { justify-self: start; }
+#inboxStatus:empty, #contactStatus:empty, #realMessageStatus:empty { display: none; }
+#inboxStatus, #contactStatus { margin-bottom: .8rem; }
+#realConversationList:empty { display: none; }
+#realChatMessages .message-bubble { overflow-wrap: anywhere; white-space: pre-wrap; }
+#realMessageStatus { margin: 0; padding: 0 1rem; font-size: .85rem; }
+#loadOlder { margin: .5rem auto; }
+#realChatMessages { min-height: 240px; max-height: 55vh; }
+#realConversationList { max-height: 60vh; overflow-y: auto; }
+#realConversationList .conversation-info { min-width: 0; }
+.inbox-modes button, .inbox-field button, #loadOlder { width: auto; margin-top: 0; }
+body.dark-mode .inbox-modes [aria-pressed="true"] { background: #276d33; color: white; border-color: #276d33; }
