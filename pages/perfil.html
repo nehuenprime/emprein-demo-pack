@@ -171,6 +171,15 @@
                     <div class="account-detail-card account-detail-card--wide"><span>Idea / proyecto</span><strong id="accountDisplayIdea">Tu idea aparecerá acá.</strong></div>
                 </div>
 
+                <form id="publicationForm" class="account-form">
+                    <h3>Perfil en Descubrir</h3>
+                    <p>Al publicarlo, otras cuentas pueden ver tu nombre, rol, idea y habilidades, y abrir un chat con vos.</p>
+                    <label for="publicationSkills">Habilidades</label>
+                    <input id="publicationSkills" maxlength="240" placeholder="Ej. Diseño UX, programación">
+                    <label><input id="publicationVisible" type="checkbox" style="width:auto"> Mostrar mi perfil en Descubrir</label>
+                    <button id="publicationSave" class="primary-button" disabled>Guardar publicación</button>
+                    <p id="publicationStatus" role="status"></p>
+                </form>
                 <div class="account-actions">
                     <a class="secondary-button" href="mensajes.html?mode=real" id="profileInboxLink">Mensajes reales</a>
                     <button type="button" class="secondary-button" id="editProfileButton">Editar perfil</button>

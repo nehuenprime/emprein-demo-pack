@@ -117,7 +117,7 @@
 
                     <div class="card-top">
                         <div class="avatar" id="profileAvatar">LF</div>
-                        <div class="card-status"><span class="status-dot"></span> Disponible</div>
+                        <div class="profile-labels"><span id="profileType" class="profile-type">perfil de prueba</span><div class="card-status"><span class="status-dot"></span> Disponible</div></div>
                     </div>
 
                     <div class="profile-main">
@@ -155,6 +155,8 @@
                 </article>
             </div>
 
+            <p id="directoryStatus" role="status"></p>
+            <button id="directoryMore" class="secondary-button" hidden>Ver más perfiles</button>
             <p class="swipe-hint">Deslizá la tarjeta: ← descarta · → me interesa</p>
 
         </section>
@@ -226,7 +228,7 @@
 
     <script vite-ignore src="script/i18n.js"></script>
     <script vite-ignore src="script/common.js"></script>
-    <script vite-ignore src="script/inicio.js"></script>
+    <script type="module" src="./script/inicio.js"></script>
 
     <script type="module" src="./src/main.ts"></script>
 </body>
