@@ -1,4 +1,5 @@
 "use strict";
+import { renderProfessional } from "../src/professional";
 import { showPhoto } from "../src/photos";
 
 // Una actualización parcial puede conservar el HTML del directorio anterior.
@@ -88,7 +89,10 @@ function renderProfile() {
     $("#profileLocation").textContent = p.location;
     $("#profileCategory").textContent = p.category;
     $("#profileStage").textContent = p.stage;
-    $("#profileIdea").textContent = p.idea;
+    const summary = p.idea || p.bio || p.looking_for;
+    $(".idea-box").hidden = !summary;
+    $(".idea-label").textContent = p.idea ? "IDEA" : p.bio ? "SOBRE MÍ" : "ESTÁ BUSCANDO";
+    $("#profileIdea").textContent = summary || "";
     $("#currentProfileNumber").textContent = currentProfile + 1;
     $("#totalProfiles").textContent = deck.length;
     $("#profileSkills").innerHTML = p.skills.map(s => `<span class="skill">${escapeHtml(s)}</span>`).join("");
@@ -159,7 +163,13 @@ function openInfoModal() {
     showPhoto($("#modalAvatar"), p.id, p.initials);
     $("#modalName").textContent = p.name;
     $("#modalRole").textContent = p.role;
-    $("#modalDescription").textContent = p.description;
+    $("#modalDescription").parentElement.hidden = !p.description;
+    $("#modalDescription").textContent = p.description || "";
+    const details = $("#proDetails");
+    details.hidden = !p.id;
+    details.replaceChildren();
+    if (p.id) renderProfessional(details, p);
+    $("#infoModal .modal").scrollTop = 0;
     $("#modalLookingFor").textContent = p.lookingFor;
     $("#modalCategory").textContent = p.category;
     $("#modalStage").textContent = p.stage;

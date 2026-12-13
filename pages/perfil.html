@@ -191,15 +191,48 @@
                     <div class="account-detail-card account-detail-card--wide"><span>Idea / proyecto</span><strong id="accountDisplayIdea">Tu idea aparecerá acá.</strong></div>
                 </div>
 
-                <form id="publicationForm" class="account-form">
-                    <h3>Perfil en Descubrir</h3>
-                    <p>Al publicarlo, otras cuentas pueden ver tu nombre, rol, idea y habilidades, y abrir un chat con vos.</p>
-                    <label for="publicationSkills">Habilidades</label>
-                    <input id="publicationSkills" maxlength="240" placeholder="Ej. Diseño UX, programación">
-                    <label><input id="publicationVisible" type="checkbox" style="width:auto"> Mostrar mi perfil en Descubrir</label>
-                    <button id="publicationSave" class="primary-button" disabled>Guardar publicación</button>
+                <section class="pro-panel" aria-labelledby="proTitle">
+                    <div class="pro-top">
+                        <h3 id="proTitle">Perfil profesional</h3>
+                        <span id="proVisibility" hidden></span>
+                    </div>
+                    <div id="proPreview"></div>
+                    <button type="button" id="proEdit" class="secondary-button" disabled>Editar perfil profesional</button>
+                    <form id="publicationForm" hidden>
+                        <fieldset id="proFields">
+                            <legend>Presentación</legend>
+                            <label for="bio">Sobre mí</label>
+                            <textarea id="bio" maxlength="500" placeholder="Contá a qué te dedicás y qué podés aportar a un equipo."></textarea>
+                            <label for="location">Ubicación</label>
+                            <input id="location" maxlength="100" placeholder="Ciudad y país">
+                            <label for="publicationSkills">Habilidades separadas por comas</label>
+                            <input id="publicationSkills" maxlength="240" placeholder="Diseño UX, programación, marketing">
+                            <label for="looking_for">Qué estoy buscando</label>
+                            <input id="looking_for" maxlength="240" placeholder="Ej. Un socio para desarrollar una app">
+                            <h4>Trayectoria</h4>
+                            <label for="experience">Experiencia</label>
+                            <textarea id="experience" maxlength="1500" placeholder="Puesto, organización, fechas y logros. Usá una línea por experiencia."></textarea>
+                            <label for="education">Educación</label>
+                            <textarea id="education" maxlength="1000" placeholder="Carrera, institución, cursos o certificaciones"></textarea>
+                            <h4>Enlaces</h4>
+                            <label for="linkedin">LinkedIn</label>
+                            <input id="linkedin" inputmode="url" maxlength="500" placeholder="linkedin.com/in/tu-perfil">
+                            <label for="github">GitHub</label>
+                            <input id="github" inputmode="url" maxlength="500" placeholder="github.com/tu-usuario">
+                            <label for="portfolio">Portafolio</label>
+                            <input id="portfolio" inputmode="url" maxlength="500" placeholder="https://tuportfolio.com">
+                            <div class="pro-consent">
+                                <label><input id="publicationVisible" type="checkbox"> Mostrar mi perfil en Descubrir</label>
+                                <p>Si lo publicás, otras cuentas podrán ver tu foto, nombre, rol, idea, datos profesionales y enlaces, y contactarte. Tu correo queda oculto.</p>
+                            </div>
+                            <div class="pro-buttons">
+                                <button type="button" class="secondary-button" id="proCancel">Cancelar</button>
+                                <button id="publicationSave" class="primary-button">Guardar perfil profesional</button>
+                            </div>
+                        </fieldset>
+                    </form>
                     <p id="publicationStatus" role="status"></p>
-                </form>
+                </section>
                 <div class="account-actions">
                     <a class="secondary-button" href="mensajes.html?mode=real" id="profileInboxLink">Mensajes reales</a>
                     <button type="button" class="secondary-button" id="editProfileButton">Editar perfil</button>

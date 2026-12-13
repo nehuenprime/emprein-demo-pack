@@ -1,0 +1,31 @@
+.pro-panel { margin-top: 26px; padding-top: 22px; border-top: 1px solid #7a987e40; }
+.pro-top, .pro-buttons, .pro-links { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.pro-top { justify-content: space-between; }
+.pro-top h3 { font-size: 21px; }
+#proVisibility, .pro-tag { display: inline-block; border-radius: 20px; padding: 6px 11px; background: #87948b1a; font-size: 12px; font-weight: 600; }
+#proVisibility.published, .pro-tag { background: #53ad601a; color: var(--green-dark); }
+.pro-tag { margin: 5px 6px 0 0; max-width: 100%; }
+.pro-summary { display: grid; gap: 18px; margin-top: 20px; font-size: 15px; line-height: 1.55; overflow-wrap: anywhere; }
+.pro-summary:empty { display: none; }
+.pro-summary h4 { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--green-dark); margin-bottom: 4px; }
+.pro-summary p, #modalDescription { white-space: pre-line; }
+.pro-links a { color: var(--green-dark); font-size: 14px; font-weight: 700; padding: 8px 12px; border-radius: 10px; border: 1px solid #63aa6e66; text-decoration: none; }
+.pro-links a:hover { background: #53ad601a; }
+#proFields { border: none; min-width: 0; padding: 0; margin-top: 22px; }
+#proFields legend, #proFields h4 { font-weight: 700; font-size: 17px; }
+#proFields h4 { margin-top: 25px; }
+#proFields textarea { min-height: 90px; line-height: 1.55; }
+.pro-consent { margin-top: 22px; padding: 16px; border-radius: 14px; background: #53ad6012; }
+.pro-consent label { display: flex; gap: 10px; margin: 0; align-items: center; }
+#publicationVisible { width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--green); }
+.pro-consent p, #publicationStatus { margin-top: 9px; font-size: 13px; line-height: 1.5; }
+#publicationStatus:empty { display: none; }
+.pro-buttons { margin-top: 16px; }
+.pro-buttons button { flex: 1 1 170px; margin: 0; }
+#proEdit { margin-top: 16px; }
+#infoModal .modal { overflow-y: auto; max-height: 88dvh; overflow-wrap: anywhere; }
+#infoModal .modal-avatar { flex-shrink: 0; }
+#profileCard .location { white-space: normal; max-width: 100%; }
+#profileCard .profile-title > * { min-width: 0; }
+#profileCard #profileIdea { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+body.dark-mode :is(.pro-tag,.pro-links a,.pro-summary h4,#proVisibility.published) { color: #91d998; }
