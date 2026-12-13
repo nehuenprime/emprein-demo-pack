@@ -16,11 +16,11 @@ function renderAccount() {
     $("#profileLoggedIn").hidden = !loggedIn || editing;
     $("#profileEdit").hidden = !editing;
     $("#sidebarProfileAvatar").textContent = loggedIn ? initialsOf(user.name) : "👤";
-    $("#sidebarProfileName").textContent = loggedIn ? user.name.split(" ")[0] : "Mi perfil";
     renderMobileProfile();
 
     if (!loggedIn) return;
     $("#accountAvatar").textContent = initialsOf(user.name);
+    window.dispatchEvent(new CustomEvent("emprein:render-photo", { detail: user.id }));
     $("#accountDisplayName").textContent = user.name;
     $("#accountDisplayRole").textContent = user.role || "Sin rol";
     $("#accountDisplayEmail").textContent = user.email;

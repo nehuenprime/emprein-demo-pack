@@ -181,3 +181,6 @@ textarea { min-height: 130px; resize: vertical; }
 .modal--confirm .contact-description { margin-top: 10px; }
 .modal-actions { display: flex; gap: 10px; margin-top: 24px; }
 .modal-actions .secondary-button, .modal-actions .danger-button { flex: 1; margin-top: 0; }
+
+/* Evita mostrar el texto de invitado antes de identificar la sesión. */
+#sidebarProfileName:not([data-ready]) { opacity: 0; }

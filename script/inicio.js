@@ -1,4 +1,5 @@
 "use strict";
+import { showPhoto } from "../src/photos";
 
 // Una actualización parcial puede conservar el HTML del directorio anterior.
 const legacyDirectory = $("#directory");
@@ -81,7 +82,7 @@ function renderProfile() {
     $("#likeButton").hidden = real;
     $(".swipe-hint").textContent = real ? "Deslizá para ver otro perfil." : "Deslizá la tarjeta: ← descarta · → me interesa";
     $("#stampLike").textContent = real ? "Siguiente" : "Me interesa";
-    $("#profileAvatar").textContent = p.initials;
+    showPhoto($("#profileAvatar"), p.id, p.initials);
     $("#profileName").textContent = p.name;
     $("#profileRole").textContent = p.role;
     $("#profileLocation").textContent = p.location;
@@ -155,7 +156,7 @@ function openInfoModal() {
     const p = deck[currentProfile];
     $("#modalLookingFor").parentElement.hidden = !p.lookingFor;
     $(".modal-data-grid").hidden = Boolean(p.id);
-    $("#modalAvatar").textContent = p.initials;
+    showPhoto($("#modalAvatar"), p.id, p.initials);
     $("#modalName").textContent = p.name;
     $("#modalRole").textContent = p.role;
     $("#modalDescription").textContent = p.description;

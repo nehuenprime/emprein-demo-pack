@@ -169,9 +169,8 @@ function renderMobileProfile() {
 }
 
 function renderSidebarAccount() {
-    const avatar = $("#sidebarProfileAvatar"), name = $("#sidebarProfileName");
+    const avatar = $("#sidebarProfileAvatar");
     if (avatar) avatar.textContent = loggedIn ? initialsOf(user.name) : "👤";
-    if (name) name.textContent = loggedIn ? user.name.split(" ")[0] : "Mi perfil";
     renderMobileProfile();
 }
 

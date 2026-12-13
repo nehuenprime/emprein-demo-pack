@@ -1,3 +1,4 @@
+import { showPhoto } from './photos';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { database, element, setupMessage, supabase } from './supabase';
 
@@ -49,6 +50,13 @@ export function startInbox() {
         if (real) void refresh();
     }
 
+    function avatar(contact: Contact) {
+        const node = document.createElement('span');
+        node.className = 'peer-avatar';
+        showPhoto(node, contact.id, contact.name.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase());
+        return node;
+    }
+
     function renderInbox(rows: Preview[]) {
         const buttons = rows.map(contact => {
             const button = document.createElement('button');
@@ -61,7 +69,7 @@ export function startInbox() {
             const body = document.createElement('span');
             body.textContent = contact.body;
             info.append(name, body);
-            button.append(info);
+            button.append(avatar(contact), info);
             button.addEventListener('click', () => {
                 contactRequest++;
                 contactButton.disabled = false;
@@ -157,6 +165,9 @@ export function startInbox() {
         older.disabled = false;
         empty.hidden = true;
         chat.hidden = false;
+        const person = chat.querySelector('.chat-person')!;
+        person.querySelector('.peer-avatar')?.remove();
+        person.prepend(avatar(contact));
         element('realChatName').textContent = contact.name;
         element('realChatRole').textContent = contact.role;
         void refresh();
@@ -266,6 +277,8 @@ export function startInbox() {
         shareLink.value = '';
         contactButton.disabled = false;
         element('contactStatus').textContent = '';
+        const person = chat.querySelector('.chat-person')!;
+        person.querySelector('.peer-avatar')?.remove();
         element('realChatName').textContent = '';
         element('realChatRole').textContent = '';
         messageStatus.textContent = '';

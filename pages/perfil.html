@@ -165,6 +165,26 @@
                     </div>
                 </div>
 
+                <div class="photo-tools">
+                    <input hidden id="photoFile" type="file" accept="image/jpeg,image/png,image/webp">
+                    <button type="button" id="photoChoose" class="secondary-button">Subir foto</button>
+                    <button type="button" id="photoRemove" class="danger-button" hidden>Quitar foto</button>
+                </div>
+                <p class="photo-note">JPG, PNG o WebP de hasta 10 MB. La ven tus contactos de chat y, si publicás tu perfil, otras cuentas en Descubrir.</p>
+                <p class="photo-note" role="status" id="photoStatus"></p>
+                <dialog id="photoDialog" aria-labelledby="photoTitle">
+                    <h3 id="photoTitle">Ajustá tu foto</h3>
+                    <p class="photo-note">Arrastrá la imagen o usá las flechas para centrarla.</p>
+                    <canvas width="512" height="512" id="photoCrop" tabindex="0" aria-label="Encuadre de la foto"></canvas>
+                    <label for="photoZoom">Zoom</label>
+                    <input id="photoZoom" type="range" min="1" max="4" step="0.01" value="1">
+                    <p role="alert" id="photoError"></p>
+                    <div class="photo-tools">
+                        <button type="button" class="secondary-button" id="photoCancel">Cancelar</button>
+                        <button type="button" class="primary-button" id="photoSave">Guardar foto</button>
+                    </div>
+                </dialog>
+
                 <div class="account-details-grid">
                     <div class="account-detail-card"><span>Email</span><strong id="accountDisplayEmail">correo@ejemplo.com</strong></div>
                     <div class="account-detail-card"><span>Plan</span><strong id="accountDisplayPlan">Free</strong></div>

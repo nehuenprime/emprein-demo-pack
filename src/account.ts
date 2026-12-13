@@ -7,7 +7,29 @@ let currentUser: User | null = null;
 let change = 0;
 let activeId: string | null = null;
 
+// El nombre guardado solo sirve para la presentación, nunca para autenticar.
+const nameKey = 'emprein:sidebar-name:v1';
+function sidebarName(id: string | null, fullName?: string) {
+    const link = document.getElementById('sidebarProfileName');
+    if (!link) return;
+    let name = fullName?.trim().split(/\s+/)[0];
+    try {
+        if (!id) sessionStorage.removeItem(nameKey);
+        else if (name) sessionStorage.setItem(nameKey, JSON.stringify({ id, name }));
+        else {
+            const saved = JSON.parse(sessionStorage.getItem(nameKey) ?? 'null');
+            if (saved?.id === id && typeof saved.name === 'string') name = saved.name;
+            else sessionStorage.removeItem(nameKey);
+        }
+    } catch { /* Sin almacenamiento se espera el nombre del servidor. */ }
+    const label = name || (id ? '' : 'Mi perfil');
+    link.textContent = label;
+    link.toggleAttribute('data-ready', Boolean(label));
+    if (link.parentElement) link.parentElement.dataset.name = label;
+}
+
 function publish(account: Account | null) {
+    if (account) sidebarName(account.id, account.name);
     window.dispatchEvent(new CustomEvent('emprein:account', { detail: account }));
 }
 
@@ -22,6 +44,7 @@ async function syncSession(session: Session | null) {
     const revision = ++change;
     currentUser = session?.user ?? null;
     const nextId = currentUser?.id ?? null;
+    if (!nextId || activeId !== nextId) sidebarName(nextId);
     if (activeId !== nextId) {
         activeId = nextId;
         window.dispatchEvent(new CustomEvent('emprein:identity', { detail: nextId }));
@@ -32,7 +55,10 @@ async function syncSession(session: Session | null) {
         const account = await loadAccount(currentUser);
         if (revision === change) publish(account);
     } catch {
-        if (revision === change) window.dispatchEvent(new Event('emprein:profile-error'));
+        if (revision === change) {
+            if (!document.getElementById('sidebarProfileName')?.textContent) sidebarName(null);
+            window.dispatchEvent(new Event('emprein:profile-error'));
+        }
     }
 }
 
@@ -84,7 +110,10 @@ export const accountApi = {
 };
 
 export function startAccount() {
-    if (!supabase) return;
+    if (!supabase) {
+        sidebarName(null);
+        return;
+    }
     supabase.auth.onAuthStateChange((_event, session) => {
         // Las consultas se hacen fuera del callback para no bloquear el cliente de Auth.
         setTimeout(() => void syncSession(session), 0);
