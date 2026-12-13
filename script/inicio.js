@@ -1,6 +1,7 @@
 "use strict";
 import { renderProfessional } from "../src/professional";
 import { showPhoto } from "../src/photos";
+import { connectionState, setInterest } from "../src/connections";
 
 // Una actualización parcial puede conservar el HTML del directorio anterior.
 const legacyDirectory = $("#directory");
@@ -80,7 +81,7 @@ function renderProfile() {
     $(".location").hidden = !p.location;
     $(".badges").hidden = !p.category && !p.stage;
     $(".card-status").hidden = real;
-    $("#likeButton").hidden = real;
+    $("#likeButton").hidden = false;
     $(".swipe-hint").textContent = real ? "Deslizá para ver otro perfil." : "Deslizá la tarjeta: ← descarta · → me interesa";
     $("#stampLike").textContent = real ? "Siguiente" : "Me interesa";
     showPhoto($("#profileAvatar"), p.id, p.initials);
@@ -128,7 +129,21 @@ function likeProfile() {
     if (animating) return false;
     const p = deck[currentProfile];
 
-    if (p.id) { nextProfile("right"); return true; }
+    if (p.id) {
+    if (!window.empreinConnections) {
+        showToast("Error", "El sistema de matches no está cargado.");
+        return false;
+    }
+
+    window.empreinConnections.setInterest(p.id, true)
+        .then(ok => {
+            if (ok && deck[currentProfile]?.id === p.id) {
+                nextProfile("right");
+            }
+        });
+
+    return false;
+}
 
     if (matches.includes(p.name)) {
         showToast("Ya era un match", `${p.name} ya estaba en tus matches.`);

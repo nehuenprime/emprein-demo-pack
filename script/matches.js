@@ -1,6 +1,24 @@
 "use strict";
 
+// Si cambia la orientación, el menú de escritorio no debe tapar las acciones.
+matchMedia("(max-width: 700px)").addEventListener("change", e => {
+    if (e.matches) $("#open-menu").checked = true;
+});
+
+let connectionView = "real";
+let realConnections = [];
+let connectionMessage = "";
+let connectionBusy = false;
+
 function renderMatches() {
+    const demo = connectionView === "demo";
+    const pending = connectionView === "pending";
+    $("#connectionStatus").textContent = demo ? "Estos perfiles son de prueba y se guardan en este navegador."
+        : connectionMessage || (pending ? "Solo vos podés ver estos intereses hasta que sean mutuos." : "");
+    $(".matches-summary").hidden = pending;
+    $("#matchFilter").hidden = pending;
+    $("#matchSearch").placeholder = pending ? "Buscar un interés..." : "Buscar un match...";
+    if (!demo) { renderConnections(pending); return; }
     const grid = $("#matchesGrid");
     const q = $("#matchSearch").value.trim().toLowerCase();
     const filter = $("#matchFilter").value;
@@ -30,6 +48,7 @@ function renderMatches() {
 
     grid.innerHTML = list.map(p => `
         <article class="match-card">
+            <span class="connection-kind demo">Perfil de prueba</span>
             <div class="match-card__top">
                 <div class="match-avatar">${escapeHtml(p.initials)}</div>
                 <div>
@@ -45,7 +64,74 @@ function renderMatches() {
         </article>`).join("");
 }
 
+function renderConnections(pending) {
+    const grid = $("#matchesGrid");
+    const q = $("#matchSearch").value.trim().toLowerCase();
+    const filter = pending ? "all" : $("#matchFilter").value;
+    const all = realConnections.filter(row => Boolean(row.matched_at) !== pending);
+    const contacted = all.filter(row => row.contacted).length;
+    $("#totalMatchesCount").textContent = all.length;
+    $("#contactedMatchesCount").textContent = contacted;
+    $("#newMatchesCount").textContent = all.length - contacted;
+    const list = all.filter(row => (filter === "all" || (filter === "contacted") === row.contacted)
+        && [row.name, row.role, row.location, row.idea].join(" ").toLowerCase().includes(q));
+    if (!list.length) {
+        const filtering = q || filter !== "all";
+        const title = connectionMessage && !realConnections.length ? "" : !loggedIn ? "Iniciá sesión para ver tus conexiones"
+            : filtering ? "Sin resultados" : pending ? "No tenés intereses pendientes" : "Todavía no tenés matches";
+        grid.innerHTML = title ? `<div class="empty-state">
+            <span class="material-symbols-outlined">handshake</span>
+            <h3>${title}</h3>
+            <p>${filtering ? "Probá con otra búsqueda o filtro." : pending ? "Marcá «Me interesa» en un perfil real." : "Cuando el interés sea mutuo, se van a encontrar acá."}</p>
+            <a href="${loggedIn ? '../index.html' : 'perfil.html'}">${loggedIn ? 'Ir a Descubrir' : 'Iniciar sesión'}</a>
+        </div>` : "";
+        return;
+    }
+    grid.innerHTML = list.map(row => `<article class="match-card">
+        <span class="connection-kind">${pending ? "Interés enviado" : "Match real"}</span>
+        <div class="match-card__top">
+            <div class="match-avatar"></div>
+            <div><h3>${escapeHtml(row.name)}</h3><p class="match-card__role">${escapeHtml(row.role)}</p>
+            <small>${escapeHtml(row.location)}</small></div>
+        </div>
+        ${row.idea ? `<p class="match-card__idea">${escapeHtml(row.idea)}</p>` : ""}
+        <div class="match-actions">
+            ${pending ? "" : `<a class="primary-button" href="mensajes.html?persona=${encodeURIComponent(row.id)}">${row.contacted ? "Ver chat" : "Enviar mensaje"}</a>`}
+            <button class="danger-button" data-remove-peer="${escapeHtml(row.id)}" ${connectionBusy ? "disabled" : ""}>${pending ? "Retirar interés" : "Eliminar match"}</button>
+        </div>
+    </article>`).join("");
+    grid.querySelectorAll(".match-avatar").forEach((node, i) => {
+        const row = list[i];
+        window.empreinConnections.showPhoto(node, row.id, initialsOf(row.name));
+    });
+}
+
+window.addEventListener("emprein:connections", ({detail}) => {
+    realConnections = detail.rows;
+    connectionMessage = detail.status;
+    connectionBusy = detail.writing;
+    renderMatches();
+});
+window.addEventListener("emprein:account", renderMatches);
+$$(".connection-tabs button").forEach(button => button.addEventListener("click", () => {
+    connectionView = button.dataset.view;
+    $$(".connection-tabs button").forEach(tab => tab.setAttribute("aria-pressed", String(tab === button)));
+    $("#matchSearch").value = "";
+    $("#matchFilter").value = "all";
+    renderMatches();
+}));
+
 $("#matchesGrid").addEventListener("click", e => {
+    const remove = e.target.closest("[data-remove-peer]");
+    if (remove) {
+        const row = realConnections.find(item => item.id === remove.dataset.removePeer);
+        if (row && !connectionBusy && confirm(row.matched_at
+            ? `¿Eliminar el match con ${row.name} para ambos? Se conserva el chat.`
+            : `¿Retirar tu interés en ${row.name}?`)) {
+            void window.empreinConnections.setInterest(row.id, false);
+        }
+        return;
+    }
     const msg = e.target.closest("[data-msg]");
     const del = e.target.closest("[data-del]");
     if (msg) {

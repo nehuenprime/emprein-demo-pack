@@ -17,3 +17,21 @@
 .match-card__idea { margin-top: 18px; color: #566059; line-height: 1.55; font-size: 14px; }
 .match-actions { display: flex; gap: 10px; margin-top: 18px; }
 .match-actions .primary-button, .match-actions .secondary-button, .match-actions .danger-button { margin-top: 0; }
+
+.connection-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+.connection-tabs button { cursor: pointer; border: 1px solid #4a9f5338; background: transparent; color: inherit; border-radius: 24px; font: inherit; font-size: 14px; font-weight: 700; padding: 10px 16px; }
+.connection-tabs button[aria-pressed="true"] { background: #28743b; color: white; }
+#connectionStatus:not(:empty) { font-size: 14px; margin: 0 0 16px; line-height: 1.5; }
+.connection-kind { display: block; width: fit-content; margin: 0 0 12px auto; padding: 4px 10px; border-radius: 20px; color: #246132; background: #def5e4; font-size: 12px; font-weight: 700; }
+.connection-kind.demo { background: #edf0ee; color: #454f49; }
+.match-card { overflow-wrap: anywhere; display: flex; flex-direction: column; min-width: 0; }
+.match-card__idea { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.match-card__top { margin-bottom: 6px; }
+.match-card .match-actions { margin-top: auto; padding-top: 16px; flex-wrap: wrap; }
+.match-actions > * { flex: 1 1 120px; }
+.match-actions a, #matchesGrid .empty-state a { font-size: 14px; text-align: center; }
+.match-actions a { text-decoration: none; display: grid; place-items: center; }
+#matchesGrid .empty-state a { display: inline-block; margin-top: 14px; color: var(--green-dark); font-weight: 700; }
+@media(max-width: 550px) {
+    .connection-tabs button { flex: 1 1 85px; font-size: 12px; padding: 8px 6px; }
+}

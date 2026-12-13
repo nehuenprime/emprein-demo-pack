@@ -1,3 +1,4 @@
+import { startConnections } from './connections';
 import { startPhotos } from './photos';
 import { startDiscovery } from './discovery';
 import { accountApi, startAccount } from './account';
@@ -8,4 +9,5 @@ window.dispatchEvent(new Event('emprein:ready'));
 startPhotos();
 startInbox();
 startDiscovery();
+startConnections();
 startAccount();

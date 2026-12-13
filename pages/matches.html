@@ -102,10 +102,16 @@
                 <div>
                     <span class="section-label">MATCHES</span>
                     <h1>Tus conexiones</h1>
-                    <p>Personas con las que marcaste interés y querés seguir en contacto.</p>
+                    <p>Hay match cuando los dos marcan «Me interesa». Desde acá podés empezar una conversación.</p>
                 </div>
             </div>
 
+            <div class="connection-tabs" role="group" aria-label="Tipo de conexión">
+                <button type="button" data-view="real" aria-pressed="true">Matches reales</button>
+                <button type="button" data-view="pending" aria-pressed="false">Intereses enviados</button>
+                <button type="button" data-view="demo" aria-pressed="false">De prueba</button>
+            </div>
+            <p id="connectionStatus" role="status"></p>
             <div class="matches-summary">
                 <article class="summary-card">
                     <span class="material-symbols-outlined">handshake</span>
@@ -137,7 +143,7 @@
                 <div class="empty-state" id="matchesEmptyState">
                     <span class="material-symbols-outlined">handshake</span>
                     <h3>Todavía no tenés matches</h3>
-                    <p>Cuando marques un perfil como “Me interesa”, va a aparecer acá.</p>
+                    <p>Tus conexiones mutuas aparecerán acá.</p>
                 </div>
             </div>
 
