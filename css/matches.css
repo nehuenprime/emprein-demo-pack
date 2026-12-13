@@ -35,3 +35,12 @@
 @media(max-width: 550px) {
     .connection-tabs button { flex: 1 1 85px; font-size: 12px; padding: 8px 6px; }
 }
+#incomingCount { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding-inline: 5px; margin-left: 3px; border-radius: 20px; background: #dbf5df; color: #215e32; font-size: 12px; }
+.received-profile { margin-top: 14px; border-top: 1px solid #689a7738; padding-top: 12px; }
+.received-profile summary { font-size: 14px; font-weight: 700; color: var(--green-dark); cursor: pointer; }
+.match-card:has(.received-profile[open]) .match-card__idea { display: block; white-space: pre-line; }
+.match-actions [data-accept]:disabled { opacity: .65; cursor: wait; }
+@media(max-width: 600px) {
+    .connection-tabs { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .connection-tabs button { min-height: 44px; }
+}
