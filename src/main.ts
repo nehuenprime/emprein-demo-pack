@@ -6,8 +6,9 @@ import { startInbox } from './inbox';
 
 Object.assign(window, { empreinAccount: accountApi });
 window.dispatchEvent(new Event('emprein:ready'));
-startPhotos();
-startInbox();
-startDiscovery();
-startConnections();
+// Los componentes opcionales no deben impedir que se recupere la sesión.
+for (const init of [startPhotos, startInbox, startDiscovery, startConnections]) {
+    try { init(); }
+    catch (error) { console.error('Emprein: error al iniciar un componente', error); }
+}
 startAccount();

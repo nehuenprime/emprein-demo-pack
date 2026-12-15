@@ -12,7 +12,12 @@
 }
 #profileCard #likeButton.real-interest:disabled { cursor: default; }
 #profileCard #likeButton.real-interest::after { display: none; }
-@media (max-width: 440px) {
-    #profileCard .actions:has(.real-interest) { flex-wrap: wrap; justify-content: center; }
-    #profileCard #likeButton.real-interest { flex: 1 0 110px; min-width: 110px; font-size: 13px; padding-inline: 6px; }
+@media (max-width: 480px) {
+    #profileCard .actions.real-actions {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(42px, 1fr)) minmax(98px, 2fr);
+        gap: 6px;
+    }
+    #profileCard .real-actions .action-button { width: 100%; min-width: 0; }
+    #profileCard #likeButton.real-interest { width: 100%; min-width: 0; font-size: 13px; padding-inline: 3px; }
 }

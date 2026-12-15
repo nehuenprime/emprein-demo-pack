@@ -323,13 +323,26 @@ renderSidebarAccount();
 renderUnreadBadge();
 ensureMessageIds();
 deliverReplies();
-if (isMobile()) $("#open-menu").checked = true; // checked = menú cerrado
-
-// En escritorio se recuerda si el menú está compacto, para mantenerlo al cambiar de página
-// (el estado inicial lo aplica un script en línea del HTML, para evitar parpadeos)
-$("#open-menu").addEventListener("change", e => {
+// El menú de escritorio no debe convertirse en una capa sobre la pantalla al rotar.
+const mobileLayout = matchMedia("(max-width: 700px)");
+const menuControl = $("#open-menu");
+function syncMenu() {
+    document.body.classList.toggle("drawer-closed", menuControl.checked);
+}
+function restoreMenu() {
+    let compact = false;
+    try { compact = localStorage.getItem("empreinMenuCollapsed") === "1"; } catch {}
+    menuControl.checked = mobileLayout.matches || compact;
+    syncMenu();
+}
+restoreMenu();
+if (mobileLayout.addEventListener) mobileLayout.addEventListener("change", restoreMenu);
+else mobileLayout.addListener(restoreMenu);
+window.addEventListener("pageshow", restoreMenu);
+menuControl.addEventListener("change", () => {
+    syncMenu();
     if (!isMobile()) {
-        try { localStorage.setItem("empreinMenuCollapsed", e.target.checked ? "1" : "0"); } catch { /* ignorar */ }
+        try { localStorage.setItem("empreinMenuCollapsed", menuControl.checked ? "1" : "0"); } catch {}
     }
 });
 
@@ -399,7 +412,7 @@ requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement
     };
 
     document.addEventListener("pointerdown", e => {
-        if (busy || e.pointerType !== "touch" || !isMobile()) return;
+        if (busy || !e.isPrimary || e.pointerType !== "touch" || !isMobile()) return;
         if (!$("#open-menu").checked || $(".modal-overlay.active") || e.target.closest(IGNORE)) return;   // menú abierto, modal, etc.
         g = { id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, active: false, lastX: e.clientX, lastT: performance.now(), v: 0 };
     });
@@ -460,8 +473,10 @@ requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement
             setTimeout(resetMain, 260);
         }
     };
-    document.addEventListener("pointerup", finish);
-    document.addEventListener("pointercancel", finish);
+    document.addEventListener("pointerup", e => { if (g?.id === e.pointerId) finish(); });
+    document.addEventListener("pointercancel", e => {
+        if (g?.id === e.pointerId) { g = null; resetMain(); }
+    });
 
     // Al volver con el botón "atrás" el navegador puede restaurar la página tal como quedó: se limpia
     window.addEventListener("pageshow", e => { if (e.persisted) { busy = false; g = null; $$(".page-skeleton").forEach(el => el.remove()); resetMain(); } });

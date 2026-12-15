@@ -44,7 +44,35 @@ if (contact && /^[a-f0-9-]{36}$/i.test(contact)) {
 const accountStatus = $("#accountStatus");
 const setStatus = text => { accountStatus.textContent = text; };
 
+const retryAccount = document.createElement("button");
+retryAccount.type = "button";
+retryAccount.className = "secondary-button";
+retryAccount.textContent = "Volver a cargar la cuenta";
+retryAccount.hidden = true;
+retryAccount.onclick = () => location.reload();
+accountStatus.after(retryAccount);
+let accountTimer;
+function waitForAccount(message) {
+    clearTimeout(accountTimer);
+    retryAccount.hidden = true;
+    accountTimer = setTimeout(() => {
+        setStatus(message);
+        retryAccount.hidden = false;
+    }, 12000);
+}
+waitForAccount("La aplicación no terminó de cargar. Revisá tu conexión y volvé a intentar.");
+window.addEventListener("emprein:identity", ({detail}) => {
+    if (detail) waitForAccount("La cuenta está tardando en responder.");
+});
+window.addEventListener("emprein:account", ({detail}) => {
+    if (!detail) return;
+    clearTimeout(accountTimer);
+    retryAccount.hidden = true;
+    setStatus("");
+});
 window.addEventListener("emprein:ready", () => {
+    clearTimeout(accountTimer);
+    retryAccount.hidden = true;
     const enabled = window.empreinAccount.enabled;
     setStatus(enabled ? (authError ? "El enlace de acceso falló o venció. Volvé a intentarlo." : "") :
         "Configurá Supabase para habilitar las cuentas.");
@@ -52,17 +80,24 @@ window.addEventListener("emprein:ready", () => {
         .forEach(button => { button.disabled = !enabled; });
 });
 window.addEventListener("emprein:profile-error", () => {
+    clearTimeout(accountTimer);
+    retryAccount.hidden = false;
     setStatus("No pudimos cargar tu perfil. Revisá la conexión y volvé a cargar la página.");
 });
 
 async function accountAction(button, action, onError) {
     if (button.disabled) return;
     button.disabled = true;
+    const slow = setTimeout(() => {
+        setStatus("La conexión está tardando. Podés volver a cargar la cuenta.");
+        retryAccount.hidden = false;
+    }, 15000);
     try {
         await action();
     } catch (error) {
         onError(error);
     } finally {
+        clearTimeout(slow);
         button.disabled = false;
     }
 }

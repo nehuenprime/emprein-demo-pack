@@ -1,7 +1,8 @@
 "use strict";
+import "../src/interest.css";
+import { connectionState, setInterest } from "../src/connections";
 import { renderProfessional } from "../src/professional";
 import { showPhoto } from "../src/photos";
-import { connectionState, setInterest } from "../src/connections";
 
 // Una actualización parcial puede conservar el HTML del directorio anterior.
 const legacyDirectory = $("#directory");
@@ -73,6 +74,28 @@ window.addEventListener("emprein:listings", ({ detail }) => {
     renderProfile();
 });
 
+let sendingInterest = false;
+function updateInterest() {
+    const person = deck[currentProfile];
+    if (!person) return;
+    const state = person.id && connectionState(person.id);
+    const like = $("#likeButton");
+    const action = state === "matched" ? "Ya hicieron match" : state ? "Interés enviado" : "Me interesa";
+    like.hidden = false;
+    like.parentElement.classList.toggle("real-actions", Boolean(person.id));
+    like.classList.toggle("real-interest", Boolean(person.id));
+    like.disabled = Boolean(state) || sendingInterest;
+    like.textContent = !person.id ? "✓" : sendingInterest ? "Enviando…" :
+        state === "matched" ? "♥ Match" : state ? "✓ Enviado" : "✓ Me interesa";
+    like.dataset.tooltip = action;
+    like.setAttribute("aria-label", action);
+    like.style.opacity = like.disabled ? ".65" : "";
+    $("#stampLike").textContent = state ? "Siguiente" : "Me interesa";
+    $(".swipe-hint").textContent = sendingInterest ? "Guardando interés…" : state
+        ? action + " · Deslizá para seguir viendo perfiles."
+        : "Deslizá la tarjeta: ← descarta · → me interesa";
+}
+window.addEventListener("emprein:connections", updateInterest);
 function renderProfile() {
     const p = deck[currentProfile];
     const real = Boolean(p.id);
@@ -81,9 +104,7 @@ function renderProfile() {
     $(".location").hidden = !p.location;
     $(".badges").hidden = !p.category && !p.stage;
     $(".card-status").hidden = real;
-    $("#likeButton").hidden = false;
-    $(".swipe-hint").textContent = real ? "Deslizá para ver otro perfil." : "Deslizá la tarjeta: ← descarta · → me interesa";
-    $("#stampLike").textContent = real ? "Siguiente" : "Me interesa";
+    updateInterest();
     showPhoto($("#profileAvatar"), p.id, p.initials);
     $("#profileName").textContent = p.name;
     $("#profileRole").textContent = p.role;
@@ -119,31 +140,27 @@ function nextProfile(direction) {
 
 // rejectProfile y likeProfile devuelven true si la tarjeta avanzó (el swipe lo usa para saber si debe volver a su lugar)
 function rejectProfile() {
-    if (animating) return false;
+    if (animating || sendingInterest) return false;
     showToast("Perfil descartado", `Seguimos buscando después de ${deck[currentProfile].name}.`);
     nextProfile("left");
     return true;
 }
 
 function likeProfile() {
-    if (animating) return false;
+    if (animating || sendingInterest) return false;
     const p = deck[currentProfile];
 
     if (p.id) {
-    if (!window.empreinConnections) {
-        showToast("Error", "El sistema de matches no está cargado.");
+        if (connectionState(p.id)) { nextProfile("right"); return true; }
+        sendingInterest = true;
+        updateInterest();
+        setInterest(p.id, true).then(ok => {
+            if (ok && deck[currentProfile]?.id === p.id) nextProfile("right");
+        }).catch(() => showToast("No se pudo enviar", "Revisá la conexión y volvé a intentar."))
+          .finally(() => { sendingInterest = false; updateInterest(); });
+        // La tarjeta vuelve a su lugar hasta que Supabase confirme el envío.
         return false;
     }
-
-    window.empreinConnections.setInterest(p.id, true)
-        .then(ok => {
-            if (ok && deck[currentProfile]?.id === p.id) {
-                nextProfile("right");
-            }
-        });
-
-    return false;
-}
 
     if (matches.includes(p.name)) {
         showToast("Ya era un match", `${p.name} ya estaba en tus matches.`);
@@ -208,7 +225,7 @@ $("#contactFromInfo").addEventListener("click", () => {
     SWIPE TIPO TINDER
     Arrastrar la tarjeta: derecha = me interesa, izquierda = descartar.
 ========================= */
-const SWIPE_DISTANCE = 110;   // px que hay que arrastrar para confirmar
+const swipeDistance = () => Math.min(110, swipeCard.clientWidth * .24);   // px que hay que arrastrar para confirmar
 const SWIPE_FLICK = 0.5;      // px/ms: un tirón rápido también confirma
 const swipeCard = $("#profileCard");
 const stampLike = $("#stampLike");
@@ -219,8 +236,8 @@ const clamp01 = n => Math.max(0, Math.min(1, n));
 
 function moveCard(dx) {
     swipeCard.style.transform = `translate3d(${dx}px, 0, 0) rotate(${dx / 18}deg)`;
-    stampLike.style.opacity = clamp01(dx / SWIPE_DISTANCE);
-    stampNope.style.opacity = clamp01(-dx / SWIPE_DISTANCE);
+    stampLike.style.opacity = clamp01(dx / swipeDistance());
+    stampNope.style.opacity = clamp01(-dx / swipeDistance());
 }
 
 // Los eventos de movimiento pueden llegar más seguido que la pantalla se redibuja:
@@ -280,8 +297,8 @@ function commitSwipe(direction) {
 }
 
 swipeCard.addEventListener("pointerdown", e => {
-    if (animating || e.button > 0 || e.target.closest("button, a, input, textarea, select")) return;
-    drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, moved: false, lastX: e.clientX, lastT: performance.now(), v: 0 };
+    if (!e.isPrimary || animating || sendingInterest || e.button > 0 || e.target.closest("button, a, input, textarea, select")) return;
+    drag = { person: profileKey(deck[currentProfile]), id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, moved: false, lastX: e.clientX, lastT: performance.now(), v: 0 };
 });
 
 swipeCard.addEventListener("pointermove", e => {
@@ -311,12 +328,15 @@ function endDrag(e) {
     const d = drag;
     drag = null;
     if (!d.moved) return;
+    if (d.person !== profileKey(deck[currentProfile])) { resetCard(); return; }
+    d.dx = e.clientX - d.x0;
 
-    if (d.dx > SWIPE_DISTANCE || (d.v > SWIPE_FLICK && d.dx > 30)) commitSwipe("right");
-    else if (d.dx < -SWIPE_DISTANCE || (d.v < -SWIPE_FLICK && d.dx < -30)) commitSwipe("left");
+    if (d.dx > swipeDistance() || (d.v > SWIPE_FLICK && d.dx > 30)) commitSwipe("right");
+    else if (d.dx < -swipeDistance() || (d.v < -SWIPE_FLICK && d.dx < -30)) commitSwipe("left");
     else resetCard();
 }
 swipeCard.addEventListener("pointerup", endDrag);
+window.addEventListener("pagehide", () => { drag = null; resetCard(); });
 swipeCard.addEventListener("pointercancel", e => { if (drag?.id === e.pointerId) { const moved = drag.moved; drag = null; if (moved) resetCard(); } });
 
 renderProfile();
