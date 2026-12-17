@@ -5,7 +5,8 @@ matchMedia("(max-width: 700px)").addEventListener("change", e => {
     if (e.matches) $("#open-menu").checked = true;
 });
 
-let connectionView = "real";
+let connectionView = new URLSearchParams(location.search).get("vista") === "recibidos" ? "incoming" : "real";
+$$(".connection-tabs button").forEach(tab => tab.setAttribute("aria-pressed", String(tab.dataset.view === connectionView)));
 let realConnections = [];
 let receivedInterests = [];
 let receivedError = "";

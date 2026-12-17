@@ -1,0 +1,31 @@
+#activityBell { --surface: #fff; --ink: #19291f; --muted: #606f65; --accent: #216637; --tint: #e6f5e9; --line: #e3ece4; position: fixed; top: 16px; right: 24px; z-index: 41; color: var(--ink); }
+body.dark-mode #activityBell { --surface: #17231c; --ink: #f0f6f1; --muted: #b1c1b7; --accent: #9ce3ab; --tint: #223e2c; --line: #34483b; }
+#activityBell button { color: inherit; font: inherit; background: transparent; border: none; cursor: pointer; touch-action: manipulation; }
+#activityBell button:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+#activityBell .bell-trigger { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line); background: var(--surface); border-radius: 50%; box-shadow: 0 5px 18px #143a2314; }
+#activityBell svg { width: 22px; height: 22px; }
+#activityBell .bell-trigger[aria-expanded=true] { background: var(--tint); color: var(--accent); }
+.bell-count { position: absolute; top: -4px; right: -4px; min-width: 21px; padding: 1px 4px; font: 700 11px/15px system-ui; color: white; background: #25773b; text-align: center; border: 2px solid var(--surface); border-radius: 16px; }
+#noticePanel { position: absolute; top: 53px; right: 0; width: min(395px, 94vw); max-height: calc(100vh - 96px); max-height: calc(100dvh - 96px - env(safe-area-inset-top)); display: flex; flex-direction: column; border: 1px solid var(--line); background: var(--surface); border-radius: 22px; box-shadow: 0 18px 58px #112d202b; overflow: hidden; }
+#noticePanel header, .bell-tools { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 15px 18px 6px; }
+#noticeTitle { font-size: 20px; }
+#activityBell .bell-close { height: 34px; width: 34px; font-size: 24px; color: var(--muted); }
+.bell-tools { border-bottom: 1px solid var(--line); color: var(--accent); font-size: 13px; font-weight: 700; padding-block: 4px 14px; }
+#activityBell .bell-filter { border-radius: 24px; border: 1px solid var(--line); padding: 8px 12px; white-space: nowrap; }
+#activityBell .bell-filter[aria-pressed=true] { color: #fff; background: #28743b; }
+#activityBell .bell-read:disabled { opacity: .5; cursor: default; }
+.bell-status { padding: 28px 20px; line-height: 1.6; font-size: 14px; color: var(--muted); text-align: center; }
+.bell-status:empty { display: none; }
+.bell-list { overflow-y: auto; overscroll-behavior: contain; }
+#activityBell .bell-row { display: grid; grid-template-columns: 40px 1fr; align-items: start; width: 100%; padding: 16px 18px; gap: 13px; text-align: left; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; border-bottom: 1px solid var(--line); }
+#activityBell .bell-row.unread { background: var(--tint); }
+#activityBell .bell-row:hover { box-shadow: inset 4px 0 var(--accent); }
+.bell-row time { display: block; color: var(--muted); margin-top: 4px; font-size: 12px; }
+.bell-icon { width: 40px; height: 40px; border-radius: 14px; background: #cfedd5; color: #205f31; display: grid; place-items: center; }
+.message .bell-icon { background: #e3edff; color: #315a99; }
+.interest .bell-icon { background: #fee7e2; color: #ac4437; }
+@media (max-width:700px) {
+    #activityBell { top: calc(12px + env(safe-area-inset-top)); right: 70px; }
+    #noticePanel { right: -58px; width: min(395px, 100vw - 24px); }
+    .bell-tools { font-size: 12px; padding-inline: 12px; }
+}

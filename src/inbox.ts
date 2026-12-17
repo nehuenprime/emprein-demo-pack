@@ -39,6 +39,7 @@ export function startInbox() {
     let messages = new Map<number, Message>();
     let revision = 0;
     let contactRequest = 0;
+    let revealChat = false;
     let refreshing = false;
     let pending = false;
 
@@ -81,6 +82,16 @@ export function startInbox() {
         if (!buttons.length) list.textContent = 'Todavía no hay conversaciones.';
     }
 
+    // Solo dar por visto el aviso si el último mensaje recibido llegó a la pantalla.
+    const reportVisible = (id: string | null) =>
+        window.dispatchEvent(new CustomEvent('emprein:visible-message', {detail: id}));
+    const observer = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(entries => {
+        for (const entry of entries) {
+            if (!messagesBox.contains(entry.target)) continue;
+            reportVisible(entry.isIntersecting ? (entry.target as HTMLElement).dataset.received || null : null);
+        }
+    }, {rootMargin: matchMedia('(max-width: 700px)').matches ? '-60px 0px -80px 0px' : '0px'});
+
     function renderMessages(keepPosition: boolean) {
         const previousHeight = messagesBox.scrollHeight;
         const previousTop = messagesBox.scrollTop;
@@ -89,6 +100,7 @@ export function startInbox() {
             const direction = message.sender_id === ownId ? 'sent' : 'received';
             const row = document.createElement('div');
             row.className = 'message-row ' + direction;
+            if (direction === 'received') row.dataset.received = String(message.id);
             const bubble = document.createElement('div');
             bubble.className = 'message-bubble ' + direction;
             const time = document.createElement('small');
@@ -97,7 +109,11 @@ export function startInbox() {
             row.append(bubble);
             return row;
         });
+        observer?.disconnect();
+        reportVisible(null);
         messagesBox.replaceChildren(...nodes);
+        const latest = nodes.filter(row => row.dataset.received).at(-1);
+        if (latest) observer?.observe(latest);
         if (keepPosition) messagesBox.scrollTop = previousTop + messagesBox.scrollHeight - previousHeight;
         else if (atBottom) messagesBox.scrollTop = messagesBox.scrollHeight;
     }
@@ -142,6 +158,11 @@ export function startInbox() {
             }
             if (firstLoad) older.hidden = rows.length < pageSize;
             if (updated) renderMessages(false);
+            if (revealChat && !chat.hidden && !inbox.hidden) {
+                revealChat = false;
+                chat.scrollIntoView({block: 'center'});
+                messagesBox.scrollTop = messagesBox.scrollHeight;
+            }
         } catch {
             if (current === revision) status.textContent = 'No pudimos actualizar los mensajes. Reintentando…';
         } finally {
@@ -156,7 +177,10 @@ export function startInbox() {
     function openChat(contact: Contact) {
         revision++;
         selected = contact;
+        revealChat = matchMedia('(max-width: 700px)').matches;
         messages = new Map();
+        observer?.disconnect();
+        reportVisible(null);
         messagesBox.replaceChildren();
         messageStatus.textContent = '';
         input.value = '';
@@ -270,6 +294,8 @@ export function startInbox() {
         contactRequest++;
         selected = null;
         messages.clear();
+        observer?.disconnect();
+        reportVisible(null);
         messagesBox.replaceChildren();
         list.replaceChildren();
         input.value = '';
