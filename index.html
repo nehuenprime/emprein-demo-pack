@@ -109,6 +109,45 @@
                 </div>
             </div>
 
+            <form id="peopleSearch" role="search" aria-label="Buscar personas" autocomplete="off" data-no-pageswipe>
+                <div class="people-toolbar">
+                    <div class="people-query">
+                        <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+                        <input name="keywords" type="search" maxlength="120" aria-label="Nombre o palabra clave" placeholder="Buscar personas">
+                    </div>
+                    <button id="filterToggle" type="button" aria-expanded="false" aria-controls="peopleOptions">
+                        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg>
+                        Filtros
+                    </button>
+                </div>
+                <div id="peopleOptions" hidden>
+                    <fieldset class="people-type">
+                        <legend>Tipo de perfil</legend>
+                        <label><input type="radio" name="scope" value="all" checked><span>Todos</span></label>
+                        <label><input type="radio" name="scope" value="real"><span>Reales</span></label>
+                        <label><input type="radio" name="scope" value="demo"><span>De prueba</span></label>
+                    </fieldset>
+                    <div class="people-fields">
+                        <label>Rol o profesión<input name="job" maxlength="100" placeholder="Ej. Developer"></label>
+                        <label>Ubicación<input name="place" maxlength="100" placeholder="Ciudad o país"></label>
+                        <label>Habilidades<input name="abilities" maxlength="120" placeholder="Ej. React, Node.js"></label>
+                        <label>Qué busca la persona<input name="seeking" maxlength="120" placeholder="Ej. Socio, inversión"></label>
+                    </div>
+                    <p>Se aplican todos los criterios que completes. Separá las habilidades con comas.</p>
+                    <button type="submit" class="primary-button">Ver resultados</button>
+                </div>
+                <div class="people-meta">
+                    <span id="peopleCount" role="status"></span>
+                    <button type="button" id="clearPeople" hidden>Limpiar filtros</button>
+                </div>
+                <div id="activeFilters" data-no-i18n></div>
+            </form>
+            <div id="peopleEmpty" hidden>
+                <h2>Sin coincidencias</h2>
+                <p>Probá con menos filtros o con otra palabra.</p>
+                <a id="peopleLogin" href="pages/perfil.html" hidden>Ir a mi perfil</a>
+                <button type="button" id="resetPeople" class="secondary-button">Ver todos los perfiles</button>
+            </div>
             <div class="card-wrapper">
                 <article class="profile-card" id="profileCard">
 

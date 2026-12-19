@@ -1,0 +1,46 @@
+#discover .discover-header { margin-bottom: 22px; }
+#peopleSearch, #peopleEmpty, #directoryStatus, #directoryMore { width: 100%; max-width: 630px; margin-inline: auto; }
+#peopleSearch { --panel: #fff; --line: #d6e7da; --accent: #246c38; --soft: #e2f3e6; margin-bottom: 16px; }
+body.dark-mode #peopleSearch { --panel: #19261e; --line: #334c3b; --accent: #96dda6; --soft: #223d2a; }
+.people-toolbar, .people-meta, #activeFilters, .people-type { display: flex; align-items: center; gap: 10px; }
+#peopleSearch button { cursor: pointer; font-family: inherit; }
+#peopleSearch svg { width: 19px; height: 19px; flex: none; fill: none; stroke: currentColor; stroke-linecap: round; stroke-width: 1.8; }
+.people-query { position: relative; flex: 1; min-width: 0; }
+.people-query svg { position: absolute; top: 14px; left: 14px; color: var(--gray); pointer-events: none; }
+#peopleSearch input:not([type=radio]), #filterToggle { color: inherit; background: var(--panel); border: 1px solid var(--line); font-size: 15px; }
+#peopleSearch input:focus, #peopleSearch button:focus-visible, .people-type input:focus-visible + span { outline: 2px solid var(--green); outline-offset: 2px; }
+#peopleSearch .people-query input { padding-left: 42px; height: 48px; border-radius: 15px; }
+#peopleSearch #filterToggle { display: flex; align-items: center; gap: 8px; height: 48px; border-radius: 15px; padding: 0 17px; color: var(--accent); font-weight: 700; }
+#peopleSearch #filterToggle[aria-expanded=true], #peopleSearch #filterToggle.active { background: var(--soft); border-color: var(--green); }
+#peopleOptions { margin-top: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 20px; }
+.people-type { border: none; flex-wrap: wrap; gap: 6px; }
+#peopleSearch label, .people-type legend { font-size: 13px; font-weight: 650; margin: 0; }
+.people-type legend { margin-bottom: 9px; }
+.people-type input { position: absolute; opacity: 0; width: 1px; }
+.people-type span { display: block; cursor: pointer; padding: 8px 13px; border-radius: 22px; border: 1px solid var(--line); }
+.people-type input:checked + span { color: white; background: #29743c; border-color: #29743c; }
+.people-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 15px; margin-top: 18px; }
+.people-fields input { margin-top: 6px; font-weight: 400; }
+#peopleOptions p, .people-meta { font-size: 13px; color: var(--gray); margin-top: 10px; line-height: 1.5; }
+.people-meta { justify-content: space-between; flex-wrap: wrap; }
+.people-meta:has(#peopleCount:empty):has([hidden]) { display: none; }
+#clearPeople, #activeFilters button { background: transparent; border: 0; color: var(--accent); font-weight: 700; font-size: 13px; }
+#activeFilters { flex-wrap: wrap; gap: 6px; }
+#activeFilters:not(:empty) { margin-top: 10px; }
+#activeFilters button { border-radius: 16px; padding: 6px 10px; background: var(--soft); overflow-wrap: anywhere; max-width: 100%; }
+#peopleEmpty { text-align: center; border: 1px dashed #74ae827a; border-radius: 20px; padding: 32px 16px; }
+#peopleEmpty h2 { font-size: 20px; }
+#peopleEmpty p { margin-top: 8px; color: var(--gray); }
+#peopleEmpty button { width: auto; }
+#directoryMore, #directoryStatus:not(:empty) { display: block; text-align: center; margin-top: 12px; }
+@media(max-width: 600px) {
+    #peopleSearch input:not([type=radio]) { font-size: 16px; }
+    #peopleSearch #filterToggle { padding: 0 10px; font-size: 13px; gap: 5px; }
+    #peopleOptions { padding: 14px; }
+    .people-fields { grid-template-columns: 1fr; gap: 11px; }
+    .people-type span { padding: 8px 10px; }
+    #peopleSearch .people-query input { padding-left: 32px; padding-right: 6px; }
+    .people-query svg { left: 8px; }
+}
+#peopleLogin:not([hidden]) { display: block; margin-top: 12px; color: var(--green-dark); }
+#discover .card-wrapper[hidden] ~ .swipe-hint { display: none; }

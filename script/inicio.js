@@ -1,5 +1,7 @@
 "use strict";
 import "../src/interest.css";
+import { currentDirectory } from "../src/discovery";
+import { acceptsDemo } from "../src/filters";
 import { connectionState, setInterest } from "../src/connections";
 import { renderProfessional } from "../src/professional";
 import { showPhoto } from "../src/photos";
@@ -25,54 +27,78 @@ if (!typeLabel) {
 }
 
 // Guardamos la persona y no el número: las publicaciones pueden cambiar de lugar.
-const positionKey = "emprein:descubrir:tarjeta";
-const profileKey = person => person.id ? "real:" + person.id : "demo:" + person.name;
+const baseKey = "emprein:descubrir:tarjeta";
+let positionKey = baseKey;
+let signature;
+const profileKey = person => !person ? null : person.id ? "real:" + person.id : "demo:" + person.name;
 function readPosition() {
     try { return sessionStorage.getItem(positionKey); } catch { return null; }
 }
 function savePosition(key) {
-    try { sessionStorage.setItem(positionKey, key); } catch { /* almacenamiento bloqueado */ }
+    try {
+        if (key) sessionStorage.setItem(positionKey, key);
+        else sessionStorage.removeItem(positionKey);
+    } catch { /* almacenamiento bloqueado */ }
 }
 let remembered = readPosition();
-
 let deck = [...profiles];
 currentProfile = Math.max(0, deck.findIndex(person => profileKey(person) === remembered));
-window.addEventListener("pagehide", () => {
-    savePosition(remembered || profileKey(deck[currentProfile]));
-});
+window.addEventListener("pagehide", () => savePosition(remembered || profileKey(deck[currentProfile])));
 window.addEventListener("pageshow", event => {
-    if (!event.persisted) return;
-    remembered = readPosition();
-    const index = deck.findIndex(person => profileKey(person) === remembered);
-    if (index >= 0) currentProfile = index;
-    renderProfile();
+    if (event.persisted && currentDirectory) {
+        signature = undefined;
+        rebuild(currentDirectory);
+    }
 });
-window.addEventListener("emprein:listings", ({ detail }) => {
-    const previous = deck[currentProfile];
-    const published = detail.map(person => ({
+window.addEventListener("emprein:listings", ({ detail }) => rebuild(detail));
+
+function rebuild({listings, filters, loading, failed, authenticated}) {
+    const previous = profileKey(deck[currentProfile]);
+    const nextSignature = JSON.stringify(filters);
+    const changed = signature !== nextSignature;
+    const {scope, ...terms} = filters;
+    const active = scope !== "all" || Object.values(terms).some(Boolean);
+    if (changed) {
+        if (signature !== undefined) savePosition(remembered || previous);
+        positionKey = active ? baseKey + ":filtrada" : baseKey;
+        remembered = signature === undefined || !active ? readPosition() : null;
+        if (!remembered) savePosition(null);
+        signature = nextSignature;
+    }
+    const examples = profiles.filter(person => acceptsDemo(person, filters));
+    const published = listings.map(person => ({
         ...person, initials: initialsOf(person.name),
         skills: person.skills.split(",").map(skill => skill.trim()).filter(Boolean),
         description: person.idea
     }));
     deck = [];
-    for (let i = 0; i < Math.max(profiles.length, published.length); i++) {
-        if (profiles[i]) deck.push(profiles[i]);
+    for (let i = 0; i < Math.max(examples.length, published.length); i++) {
+        if (examples[i]) deck.push(examples[i]);
         if (published[i]) deck.push(published[i]);
     }
-    const target = remembered || profileKey(previous);
+    const target = remembered || (!changed && previous);
     const index = deck.findIndex(person => profileKey(person) === target);
-    // Al volver a una tarjeta de una página posterior, recuperá esa página también.
-    if (index < 0 && remembered?.startsWith("real:") && published.length &&
+    const more = $("#directoryMore");
+    if (index < 0 && !loading && !failed && remembered?.startsWith("real:") && published.length &&
         remembered.slice(5) > published[published.length - 1].id) {
         queueMicrotask(() => {
-            const more = $("#directoryMore");
-            if (remembered === target && more && !more.hidden && !more.disabled) more.click();
+            if (remembered === target && !more.hidden && !more.disabled) more.click();
         });
     }
     currentProfile = Math.max(0, index);
-    if (index < 0) closeModal($("#infoModal"));
+    if (previous !== profileKey(deck[currentProfile])) closeModal($("#infoModal"));
+    $(".card-wrapper").hidden = $(".profile-counter").hidden = !deck.length;
+    document.querySelectorAll(".swipe-hint").forEach(node => node.hidden = !deck.length);
+    const empty = $("#peopleEmpty");
+    empty.hidden = Boolean(deck.length || loading || failed);
+    const guest = !authenticated && scope === "real";
+    $("#peopleLogin").hidden = !guest;
+    empty.querySelector("h2").textContent = guest ? "Iniciá sesión para ver perfiles reales" : "Sin coincidencias";
+    empty.querySelector("p").hidden = guest;
+    $("#peopleCount").textContent = loading ? "Buscando…" : failed ? "Resultados incompletos" :
+        active && !guest ? deck.length + (more.hidden ? "" : "+") + (deck.length === 1 ? " perfil" : " perfiles") : "";
     renderProfile();
-});
+}
 
 let sendingInterest = false;
 function updateInterest() {
@@ -98,6 +124,7 @@ function updateInterest() {
 window.addEventListener("emprein:connections", updateInterest);
 function renderProfile() {
     const p = deck[currentProfile];
+    if (!p) return;
     const real = Boolean(p.id);
     typeLabel.textContent = real ? "perfil real" : "perfil de prueba";
     typeLabel.classList.toggle("real", real);
@@ -121,7 +148,7 @@ function renderProfile() {
 }
 
 function nextProfile(direction) {
-    if (animating) return;
+    if (!deck.length || animating) return;
     animating = true;
     const card = $("#profileCard");
     const cls = direction === "left" ? "card-leave-left" : "card-leave-right";
@@ -140,15 +167,16 @@ function nextProfile(direction) {
 
 // rejectProfile y likeProfile devuelven true si la tarjeta avanzó (el swipe lo usa para saber si debe volver a su lugar)
 function rejectProfile() {
-    if (animating || sendingInterest) return false;
+    if (!deck.length || animating || sendingInterest) return false;
     showToast("Perfil descartado", `Seguimos buscando después de ${deck[currentProfile].name}.`);
     nextProfile("left");
     return true;
 }
 
 function likeProfile() {
-    if (animating || sendingInterest) return false;
+    if (!deck.length || animating || sendingInterest) return false;
     const p = deck[currentProfile];
+    if (!p) return;
 
     if (p.id) {
         if (connectionState(p.id)) { nextProfile("right"); return true; }
@@ -190,6 +218,7 @@ document.addEventListener("keydown", e => {
 
 function openInfoModal() {
     const p = deck[currentProfile];
+    if (!p) return;
     $("#modalLookingFor").parentElement.hidden = !p.lookingFor;
     $(".modal-data-grid").hidden = Boolean(p.id);
     showPhoto($("#modalAvatar"), p.id, p.initials);
@@ -212,6 +241,7 @@ function openInfoModal() {
 $("#infoButton").addEventListener("click", openInfoModal);
 function contactCurrent() {
     const p = deck[currentProfile];
+    if (!p) return;
     if (p.id) location.href = "pages/mensajes.html?persona=" + encodeURIComponent(p.id);
     else openContactModal(p);
 }
@@ -339,4 +369,5 @@ swipeCard.addEventListener("pointerup", endDrag);
 window.addEventListener("pagehide", () => { drag = null; resetCard(); });
 swipeCard.addEventListener("pointercancel", e => { if (drag?.id === e.pointerId) { const moved = drag.moved; drag = null; if (moved) resetCard(); } });
 
-renderProfile();
+if (currentDirectory) rebuild(currentDirectory);
+else renderProfile();
