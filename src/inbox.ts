@@ -58,6 +58,18 @@ export function startInbox() {
         return node;
     }
 
+    let unreadChats = new Set<string>();
+    function updateChatMarkers() {
+        list.querySelectorAll<HTMLButtonElement>('button[data-peer]').forEach(button => {
+            const marker = button.querySelector<HTMLElement>('.unread-badge')!;
+            marker.hidden = !unreadChats.has(button.dataset.peer!);
+        });
+    }
+    window.addEventListener('emprein:unread-chats', event => {
+        unreadChats = new Set((event as CustomEvent<string[]>).detail);
+        updateChatMarkers();
+    });
+
     function renderInbox(rows: Preview[]) {
         const buttons = rows.map(contact => {
             const button = document.createElement('button');
@@ -70,7 +82,11 @@ export function startInbox() {
             const body = document.createElement('span');
             body.textContent = contact.body;
             info.append(name, body);
-            button.append(avatar(contact), info);
+            button.dataset.peer = contact.id;
+            const marker = document.createElement('span');
+            marker.className = 'unread-badge';
+            marker.textContent = 'Sin leer';
+            button.append(avatar(contact), info, marker);
             button.addEventListener('click', () => {
                 contactRequest++;
                 contactButton.disabled = false;
@@ -79,6 +95,7 @@ export function startInbox() {
             return button;
         });
         list.replaceChildren(...buttons);
+        updateChatMarkers();
         if (!buttons.length) list.textContent = 'Todavía no hay conversaciones.';
     }
 

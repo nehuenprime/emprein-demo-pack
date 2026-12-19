@@ -141,17 +141,26 @@ function showToast(title, message, action) {
 ========================= */
 function applyDarkMode() { document.body.classList.toggle("dark-mode", settings.dark); }
 
-// Globito rojo en "Mensajes" (sidebar y navbar inferior) con el total de mensajes sin leer
+// La campana agrupa los mensajes de cada remitente en un único aviso.
+let pendingRealChats = 0;
+window.addEventListener("emprein:unread-chats", event => {
+    pendingRealChats = new Set(event.detail).size;
+    renderUnreadBadge();
+});
 function renderUnreadBadge() {
-    const total = Object.values(conversations).reduce((sum, c) => sum + (c.unread || 0), 0);
+    const total = pendingRealChats + Object.values(conversations).filter(c => c.unread > 0).length;
     $$('.sidebar__item a[href$="mensajes.html"], .bottom-nav a[href$="mensajes.html"]').forEach(link => {
         const holder = link.closest(".sidebar__item, .bottom-nav__item");
         if (!holder) return;
+        if (total) link.setAttribute("aria-label", "Mensajes, " + total + (total === 1 ? " chat sin leer" : " chats sin leer"));
+        else if (holder === link) link.setAttribute("aria-label", "Mensajes");
+        else link.removeAttribute("aria-label");
         let badge = holder.querySelector(".unread-badge");
         if (!total) { badge?.remove(); return; }
         if (!badge) {
             badge = document.createElement("span");
             badge.className = "unread-badge";
+            badge.setAttribute("aria-hidden", "true");
             holder.appendChild(badge);
         }
         badge.textContent = total > 9 ? "9+" : String(total);

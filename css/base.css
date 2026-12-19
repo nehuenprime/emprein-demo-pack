@@ -174,7 +174,9 @@ textarea { min-height: 130px; resize: vertical; }
 
 /* ---------- Mensajes sin leer ---------- */
 .unread-badge { min-width: 18px; height: 18px; padding: 0 5px; display: grid; place-items: center; border-radius: 999px; background: #e03b3b; color: #fff; font-size: 10px; font-weight: 800; line-height: 1; }
-.sidebar__item .unread-badge { position: absolute; top: 6px; right: 8px; }
+.sidebar__item .unread-badge { position: absolute; top: 4px; left: 30px; pointer-events: none; }
+body.drawer-closed .sidebar .sidebar__item .unread-badge { left: calc(50% + 2px); }
+#realConversationList .unread-badge { white-space: nowrap; padding: 0 7px; }
 
 /* ---------- Cartel de confirmación (cerrar sesión) ---------- */
 .modal--confirm { width: min(400px, 100%); text-align: center; }

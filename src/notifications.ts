@@ -70,6 +70,8 @@ export function startNotifications() {
 
     function render() {
         const pending = items.filter(item => item.unread);
+        const senders = pending.filter(item => item.kind === 'message').map(item => item.actor);
+        window.dispatchEvent(new CustomEvent('emprein:unread-chats', {detail: senders}));
         count.textContent = pending.length > 99 ? '99+' : String(pending.length);
         count.hidden = !pending.length;
         trigger.setAttribute('aria-label', 'Notificaciones, ' + pending.length + ' sin leer');
