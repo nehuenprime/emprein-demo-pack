@@ -189,6 +189,7 @@ export function startNotifications() {
         channel = database().channel('notifications-' + id)
             .on('postgres_changes', {event:'INSERT',schema:'public',table:'emprein_notifications',filter:'recipient=eq.' + id}, () => void refresh())
             .on('postgres_changes', {event:'UPDATE',schema:'public',table:'emprein_notifications',filter:'recipient=eq.' + id}, () => void refresh())
+            .on('postgres_changes', {event:'UPDATE',schema:'public',table:'emprein_messages',filter:'recipient_id=eq.' + id}, () => void refresh())
             .subscribe(state => { if (state === 'SUBSCRIBED') void refresh(); });
     });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) void refresh(); });

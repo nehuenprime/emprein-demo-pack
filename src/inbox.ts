@@ -1,15 +1,18 @@
+import { setupMedia, attachment } from './chatMedia';
+import { startPresence } from './chatPresence';
 import { showPhoto } from './photos';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { database, element, setupMessage, supabase } from './supabase';
 
 type Contact = { id: string; name: string; role: string };
 type Preview = Contact & { body: string };
-type Message = { id: number; sender_id: string; body: string; created_at: string };
+type Message = { id: number; sender_id: string; body: string; created_at: string; media_type:string|null; deleted_at:string|null };
 const contactPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const pageSize = 50;
 const clock = new Intl.DateTimeFormat('es-AR', { dateStyle: 'short', timeStyle: 'short' });
 
 export function startInbox() {
+    const typing = startPresence();
     if (!document.getElementById('realInbox')) return;
     const inbox = element('realInbox');
     const demo = element('demoInbox');
@@ -43,7 +46,32 @@ export function startInbox() {
     let refreshing = false;
     let pending = false;
 
+    const media = setupMedia();
+    const state = document.createElement('span');
+    state.id = 'peerState';
+    element('realChatRole').after(state);
+    let stateRequest = 0;
+    async function checkStatus() {
+        if (!selected || inbox.hidden || document.hidden) return;
+        const ticket = ++stateRequest;
+        const {data,error} = await database().rpc('emprein_peer_status',{peer:selected.id});
+        if (ticket !== stateRequest) return;
+        state.classList.toggle('online', Boolean(data));
+        state.textContent = error ? 'Estado no disponible' : data === 'typing' ? 'Escribiendo…' : data === 'online' ? '● En línea' : 'Sin actividad visible';
+    }
+    window.setInterval(checkStatus, 3500);
+    input.addEventListener('input', () => { if (selected && input.value.trim()) typing(selected.id); });
+    function clearMedia(keepSending = false) {
+        if (!keepSending || !media.sending) media.reset();
+        stateRequest++;
+        state.textContent = '';
+        document.querySelector<HTMLDialogElement>('dialog.photo-view')?.close();
+        messagesBox.querySelectorAll('audio').forEach(a => a.pause());
+    }
+
     function showMode(real: boolean) {
+        if (!real) clearMedia(true);
+        else void checkStatus();
         demo.hidden = real;
         inbox.hidden = !real;
         demoTab.setAttribute('aria-pressed', String(!real));
@@ -115,28 +143,70 @@ export function startInbox() {
         const atBottom = previousHeight - previousTop - messagesBox.clientHeight < 80;
         const nodes = [...messages.values()].sort((a, b) => a.id - b.id).map(message => {
             const direction = message.sender_id === ownId ? 'sent' : 'received';
+            const existing = messagesBox.querySelector<HTMLElement>('[data-mid="'+message.id+'"]');
+            if (existing && existing.dataset.removed === (message.deleted_at || '')) return existing;
+            existing?.querySelector('audio')?.pause();
+            if (existing) document.querySelector<HTMLDialogElement>('dialog.photo-view')?.close();
             const row = document.createElement('div');
+            row.dataset.mid = String(message.id);
+            row.dataset.removed = message.deleted_at || '';
             row.className = 'message-row ' + direction;
-            if (direction === 'received') row.dataset.received = String(message.id);
+            if (direction === 'received' && !message.deleted_at) row.dataset.received = String(message.id);
             const bubble = document.createElement('div');
             bubble.className = 'message-bubble ' + direction;
             const time = document.createElement('small');
             time.textContent = clock.format(new Date(message.created_at));
+            if (message.deleted_at) bubble.classList.add('removed');
+            else if (message.media_type) bubble.append(attachment(message.id,message.media_type));
+            if (!message.deleted_at && direction === 'sent') {
+                const remove = document.createElement('button');
+                remove.type = 'button';
+                remove.textContent = 'Eliminar';
+                remove.onclick = async () => {
+                    if (!confirm('¿Eliminar este mensaje para ambos? No se puede deshacer.')) return;
+                    const current = revision;
+                    remove.disabled = true;
+                    const {error} = await database().rpc('emprein_remove_message',{mid:message.id});
+                    if (current !== revision) return;
+                    if (error) {
+                        remove.disabled = false;
+                        messageStatus.textContent = 'No se pudo eliminar. Volvé a intentar.';
+                        return;
+                    }
+                    markDeleted(message.id);
+                    void refresh();
+                };
+                time.append(remove);
+            }
             bubble.append(document.createTextNode(message.body), time);
             row.append(bubble);
             return row;
         });
         observer?.disconnect();
         reportVisible(null);
-        messagesBox.replaceChildren(...nodes);
+        // Conservar el reproductor en curso al recibir nuevos mensajes.
+        const keep = new Set(nodes);
+        for (const old of [...messagesBox.children]) if (!keep.has(old as HTMLElement)) old.remove();
+        nodes.forEach((node,i) => {
+            const at = messagesBox.children[i];
+            if (node !== at) messagesBox.insertBefore(node,at || null);
+        });
         const latest = nodes.filter(row => row.dataset.received).at(-1);
         if (latest) observer?.observe(latest);
         if (keepPosition) messagesBox.scrollTop = previousTop + messagesBox.scrollHeight - previousHeight;
         else if (atBottom) messagesBox.scrollTop = messagesBox.scrollHeight;
     }
 
+    function markDeleted(id:number) {
+        const msg = messages.get(id);
+        if (msg && !msg.deleted_at) {
+            messages.set(id,{...msg,body:'Mensaje eliminado',media_type:null,deleted_at:new Date().toISOString()});
+            renderMessages(false);
+        }
+    }
+
     async function readMessages(id: string, peer: string, before?: number) {
-        let query = database().from('emprein_messages').select('id,sender_id,body,created_at')
+        let query = database().from('emprein_messages').select('id,sender_id,body,created_at,media_type,deleted_at')
             .or(`and(sender_id.eq.${id},recipient_id.eq.${peer}),and(sender_id.eq.${peer},recipient_id.eq.${id})`)
             .order('id', { ascending: false }).limit(pageSize);
         if (before !== undefined) query = query.lt('id', before);
@@ -170,7 +240,9 @@ export function startInbox() {
             const firstLoad = !messages.size;
             let updated = false;
             for (const message of rows) {
-                if (!messages.has(message.id)) updated = true;
+                const previous = messages.get(message.id);
+                if (previous?.deleted_at && !message.deleted_at) continue;
+                if (!previous || previous.deleted_at !== message.deleted_at) updated = true;
                 messages.set(message.id, message);
             }
             if (firstLoad) older.hidden = rows.length < pageSize;
@@ -193,7 +265,9 @@ export function startInbox() {
 
     function openChat(contact: Contact) {
         revision++;
+        clearMedia();
         selected = contact;
+        void checkStatus();
         revealChat = matchMedia('(max-width: 700px)').matches;
         messages = new Map();
         observer?.disconnect();
@@ -279,15 +353,17 @@ export function startInbox() {
     form.addEventListener('submit', async event => {
         event.preventDefault();
         const body = input.value.trim();
-        if (!ownId || !selected || !body || send.disabled) return;
+        if (!ownId || !selected || (!body && !media.hasDraft) || send.disabled) return;
         const current = revision;
-        send.disabled = true;
+        media.lock(true);
         messageStatus.textContent = 'Enviando…';
         try {
-            const { error } = await database().from('emprein_messages')
+            const { error } = media.hasDraft ? await media.send(selected.id,body)
+                : await database().from('emprein_messages')
                 .insert({ recipient_id: selected.id, body });
             if (error) throw error;
             if (current !== revision) return;
+            media.reset();
             if (input.value.trim() === body) input.value = '';
             messageStatus.textContent = 'Mensaje enviado.';
             messagesBox.scrollTop = messagesBox.scrollHeight;
@@ -295,7 +371,7 @@ export function startInbox() {
         } catch {
             if (current === revision) messageStatus.textContent = 'No pudimos confirmar el envío. Revisá la conversación antes de reintentar.';
         } finally {
-            if (current === revision) send.disabled = false;
+            if (current === revision) media.lock(false);
         }
     });
     input.addEventListener('keydown', event => {
@@ -309,6 +385,7 @@ export function startInbox() {
         ownId = (event as CustomEvent<string | null>).detail;
         revision++;
         contactRequest++;
+        clearMedia();
         selected = null;
         messages.clear();
         observer?.disconnect();
@@ -341,11 +418,17 @@ export function startInbox() {
         shareLink.value = link.href;
         channel = supabase.channel('emprein-inbox-' + ownId)
             .on('postgres_changes', {
-                event: 'INSERT', schema: 'public', table: 'emprein_messages', filter: 'recipient_id=eq.' + ownId
-            }, () => void refresh())
+                event: '*', schema: 'public', table: 'emprein_messages', filter: 'recipient_id=eq.' + ownId
+            }, change => {
+                if (change.eventType === 'UPDATE' && change.new.deleted_at) markDeleted(Number(change.new.id));
+                void refresh();
+            })
             .on('postgres_changes', {
-                event: 'INSERT', schema: 'public', table: 'emprein_messages', filter: 'sender_id=eq.' + ownId
-            }, () => void refresh())
+                event: '*', schema: 'public', table: 'emprein_messages', filter: 'sender_id=eq.' + ownId
+            }, change => {
+                if (change.eventType === 'UPDATE' && change.new.deleted_at) markDeleted(Number(change.new.id));
+                void refresh();
+            })
             .subscribe(state => { if (state === 'SUBSCRIBED') void refresh(); });
         const contact = params.get('persona');
         if (contact) void findContact(contact);
@@ -361,5 +444,21 @@ export function startInbox() {
     } else showMode(false);
 
     window.setInterval(() => { if (!document.hidden) void refresh(); }, 5000);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) void refresh(); });
+    async function resume() {
+        if (document.hidden || !ownId || inbox.hidden) return;
+        void refresh();
+        if (!selected) return;
+        void checkStatus();
+        // Una eliminación pudo ocurrir sin conexión, incluso en páginas anteriores.
+        const current = revision;
+        const ids = [...messages.keys()].sort((a,b) => b-a).slice(pageSize);
+        while (ids.length && current === revision) {
+            const { data } = await database().from('emprein_messages').select('id')
+                .in('id',ids.splice(0,pageSize)).not('deleted_at','is',null);
+            if (current !== revision) return;
+            for (const row of data || []) markDeleted(row.id);
+        }
+    }
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) void resume(); });
+    window.addEventListener('online', () => void resume());
 }

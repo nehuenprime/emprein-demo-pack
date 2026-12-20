@@ -1,0 +1,40 @@
+#inboxControls .presence-toggle, .chat-media button, #realChatMessages .fetch-file {
+  border: 1px solid #52976255; background: #52aa6614; border-radius: 16px;
+  font-weight: 600; font-size: 13px; font-family: inherit; color: var(--green-dark); cursor: pointer; padding: 9px 13px;
+}
+#inboxControls .presence-toggle { margin: 0 0 14px; color: inherit; }
+#inboxControls .presence-toggle[aria-pressed=true] { background:#25743b; color:white; }
+#peerState { display:block; font-size:12px; color:var(--gray); }
+#peerState.online { color: #278341; font-weight:700; }
+#realChat .chat-person { min-width:0; overflow-wrap:anywhere; }
+#realChat .message-row { flex-shrink:0; }
+#realChat .message-bubble { cursor:auto; }
+#realChat .message-bubble.sent { background:#287640; color:white; }
+#realChat .message-bubble small { opacity:.9; display:flex; align-items:center; gap:10px; justify-content:space-between; }
+#realChat .message-bubble small button { background:transparent; border:0; font:inherit; color:inherit; cursor:pointer; padding:6px 0; text-decoration:underline; }
+#realChat .message-bubble.removed { color:var(--gray); background:#899c8e1a; font-style:italic; }
+#realChatMessages .fetch-file { color:inherit; border-color:currentColor; display:block; margin-block:4px; }
+.chat-media { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:10px 14px; }
+.chat-media button { display:inline-flex; gap:5px; align-items:center; min-height:40px; }
+.chat-media button span { font-size:20px; }
+.chat-media button:last-child { color:#b13737; }
+.chat-media .media-draft:empty { display:none; }
+.media-draft { min-width:0; max-width:100%; }
+#realChat audio { display:block; max-width:100%; width:min(260px,56vw); height:44px; }
+#realChat .photo-open { padding:0; border:0; background:none; display:block; cursor:zoom-in; }
+#realChat .photo-open img { display:block; border-radius:10px; width:min(290px,52vw); max-width:100%; max-height:280px; object-fit:contain; }
+#realChat .chat-media img { width:88px; height:68px; object-fit:cover; }
+.photo-view { margin:auto; background:none; border:0; max-width:96vw; }
+.photo-view::backdrop { background:#07100ae6; }
+.photo-view img { display:block; max-width:94vw; max-height:80vh; margin:auto; }
+.photo-view button { display:block; margin:10px auto; padding:10px 24px; border:none; border-radius:16px; cursor:pointer; }
+body.dark-mode .chat-media button, body.dark-mode #peerState.online { color:#9beba9; }
+body.dark-mode .chat-media button:last-child { color:#ffabab; }
+#realChatForm textarea { min-width:0; flex: 1 1 0; height: 48px; line-height: 20px; }
+#realChatForm .chat-icon-button.recording { color:#bd3030; background:#ffe8e8; border-color:#edbaba; }
+#realChatForm button:disabled { opacity:.55; cursor:default; }
+@media (max-width: 700px) {
+  #realChatForm { gap: 6px; padding: 10px 8px; }
+  #realChatForm textarea { height:45px; padding:11px 8px; }
+  #realChatForm .chat-icon-button, #realChatForm .chat-send-button { width:45px; height:45px; flex-basis:45px; }
+}
