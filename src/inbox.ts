@@ -9,7 +9,7 @@ type Preview = Contact & { body: string };
 type Message = { id: number; sender_id: string; body: string; created_at: string; media_type:string|null; deleted_at:string|null };
 const contactPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const pageSize = 50;
-const clock = new Intl.DateTimeFormat('es-AR', { dateStyle: 'short', timeStyle: 'short' });
+const clock = new Intl.DateTimeFormat('es-AR', { hour:'2-digit',minute:'2-digit',hourCycle:'h23' });
 
 export function startInbox() {
     const typing = startPresence();
@@ -22,7 +22,7 @@ export function startInbox() {
     const authLink = element<HTMLAnchorElement>('inboxAuthLink');
     const controls = element('inboxControls');
     const contactInput = element<HTMLInputElement>('contactCode');
-    const contactForm = element<HTMLFormElement>('contactForm');
+    const contactForm = element<HTMLFormElement>('peerLinkForm');
     const contactButton = element<HTMLButtonElement>('contactButton');
     const shareButton = element<HTMLButtonElement>('shareContact');
     const shareLink = element<HTMLInputElement>('shareLink');
@@ -42,7 +42,41 @@ export function startInbox() {
     let messages = new Map<number, Message>();
     let revision = 0;
     let contactRequest = 0;
-    let revealChat = false;
+    const layout = element('realLayout');
+    const dialog = element<HTMLDialogElement>('newContact');
+    const search = element<HTMLInputElement>('realSearch');
+    const presence = controls.querySelector('.presence-toggle');
+    if (presence) element('activitySlot').append(presence);
+    element('startContact').onclick = () => {
+        element('contactStatus').textContent = '';
+        dialog.showModal();
+    };
+    element('closeContact').onclick = () => dialog.close();
+    dialog.onclose = () => {
+        contactRequest++;
+        contactButton.disabled = false;
+        contactInput.value = '';
+    };
+    element('realBack').onclick = () => {
+        const previous = selected?.id;
+        revision++;
+        clearMedia();
+        selected = null;
+        messages.clear();
+        observer?.disconnect();
+        reportVisible(null);
+        messagesBox.replaceChildren();
+        chat.hidden = true;
+        empty.hidden = false;
+        layout.classList.remove('view-chat');
+        list.querySelector('.active')?.classList.remove('active');
+        const last = list.querySelector<HTMLButtonElement>('button[data-peer="'+previous+'"]');
+        (last && !last.hidden ? last : search).focus();
+    };
+    input.addEventListener('input', () => {
+        input.style.height = 'auto';
+        input.style.height = Math.min(112,input.scrollHeight+2)+'px';
+    });
     let refreshing = false;
     let pending = false;
 
@@ -71,12 +105,12 @@ export function startInbox() {
 
     function showMode(real: boolean) {
         if (!real) clearMedia(true);
-        else void checkStatus();
+
         demo.hidden = real;
         inbox.hidden = !real;
         demoTab.setAttribute('aria-pressed', String(!real));
         realTab.setAttribute('aria-pressed', String(real));
-        if (real) void refresh();
+        if (real) { void checkStatus(); void refresh(); }
     }
 
     function avatar(contact: Contact) {
@@ -87,11 +121,32 @@ export function startInbox() {
     }
 
     let unreadChats = new Set<string>();
+    let unreadOnly = false;
+    let lastList = '';
+    const normalize = (s:string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+    const noResults = document.createElement('p');
+    noResults.className = 'list-empty';
+    function filter(value:boolean) {
+        unreadOnly = value;
+        element('realAll').setAttribute('aria-pressed',String(!value));
+        element('realUnread').setAttribute('aria-pressed',String(value));
+        updateChatMarkers();
+    }
+    search.oninput = () => updateChatMarkers();
+    element('realAll').onclick = () => filter(false);
+    element('realUnread').onclick = () => filter(true);
     function updateChatMarkers() {
+        let total = 0;
+        const q = normalize(search.value.trim());
         list.querySelectorAll<HTMLButtonElement>('button[data-peer]').forEach(button => {
             const marker = button.querySelector<HTMLElement>('.unread-badge')!;
             marker.hidden = !unreadChats.has(button.dataset.peer!);
+            button.classList.toggle('has-unread', !marker.hidden);
+            button.hidden = (unreadOnly && marker.hidden) || !button.dataset.search!.includes(q);
+            if (!button.hidden) total++;
         });
+        noResults.hidden = total>0;
+        noResults.textContent = q ? 'Sin resultados para tu búsqueda.' : unreadOnly ? 'Estás al día.' : 'Usá Nuevo chat para empezar una conversación.';
     }
     window.addEventListener('emprein:unread-chats', event => {
         unreadChats = new Set((event as CustomEvent<string[]>).detail);
@@ -99,6 +154,10 @@ export function startInbox() {
     });
 
     function renderInbox(rows: Preview[]) {
+        const signature = JSON.stringify([selected?.id,rows]);
+        if (signature === lastList) return;
+        lastList = signature;
+        const focus = list.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.peer : null;
         const buttons = rows.map(contact => {
             const button = document.createElement('button');
             button.type = 'button';
@@ -109,7 +168,10 @@ export function startInbox() {
             name.textContent = contact.name;
             const body = document.createElement('span');
             body.textContent = contact.body;
-            info.append(name, body);
+            const role = document.createElement('em');
+            role.textContent = contact.role;
+            info.append(name,role,body);
+            button.dataset.search = normalize(contact.name+' '+contact.role);
             button.dataset.peer = contact.id;
             const marker = document.createElement('span');
             marker.className = 'unread-badge';
@@ -122,9 +184,9 @@ export function startInbox() {
             });
             return button;
         });
-        list.replaceChildren(...buttons);
+        list.replaceChildren(...buttons,noResults);
         updateChatMarkers();
-        if (!buttons.length) list.textContent = 'Todavía no hay conversaciones.';
+        if (focus) buttons.find(b=>b.dataset.peer===focus)?.focus({preventScroll:true});
     }
 
     // Solo dar por visto el aviso si el último mensaje recibido llegó a la pantalla.
@@ -141,10 +203,24 @@ export function startInbox() {
         const previousHeight = messagesBox.scrollHeight;
         const previousTop = messagesBox.scrollTop;
         const atBottom = previousHeight - previousTop - messagesBox.clientHeight < 80;
-        const nodes = [...messages.values()].sort((a, b) => a.id - b.id).map(message => {
+        const nodes:HTMLElement[] = [];
+        let lastDay = '';
+        const today = new Date();
+        const yesterday = new Date();
+        yesterday.setDate(today.getDate()-1);
+        for (const message of [...messages.values()].sort((a,b)=>a.id-b.id)) {
+            const date = new Date(message.created_at);
+            if (lastDay !== date.toDateString()) {
+                lastDay = date.toDateString();
+                const label = document.createElement('div');
+                label.className = 'chat-day';
+                label.textContent = lastDay === today.toDateString() ? 'Hoy' : lastDay === yesterday.toDateString()
+                    ? 'Ayer' : date.toLocaleDateString('es-AR',{day:'numeric',month:'short',year:'numeric'});
+                nodes.push(label);
+            }
             const direction = message.sender_id === ownId ? 'sent' : 'received';
             const existing = messagesBox.querySelector<HTMLElement>('[data-mid="'+message.id+'"]');
-            if (existing && existing.dataset.removed === (message.deleted_at || '')) return existing;
+            if (existing && existing.dataset.removed === (message.deleted_at || '')) { nodes.push(existing); continue; }
             existing?.querySelector('audio')?.pause();
             if (existing) document.querySelector<HTMLDialogElement>('dialog.photo-view')?.close();
             const row = document.createElement('div');
@@ -155,13 +231,16 @@ export function startInbox() {
             const bubble = document.createElement('div');
             bubble.className = 'message-bubble ' + direction;
             const time = document.createElement('small');
+            time.title = new Date(message.created_at).toLocaleString('es-AR');
             time.textContent = clock.format(new Date(message.created_at));
             if (message.deleted_at) bubble.classList.add('removed');
             else if (message.media_type) bubble.append(attachment(message.id,message.media_type));
             if (!message.deleted_at && direction === 'sent') {
                 const remove = document.createElement('button');
                 remove.type = 'button';
-                remove.textContent = 'Eliminar';
+                remove.title = 'Eliminar para ambos';
+                remove.setAttribute('aria-label','Eliminar mensaje para ambos');
+                remove.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>';
                 remove.onclick = async () => {
                     if (!confirm('¿Eliminar este mensaje para ambos? No se puede deshacer.')) return;
                     const current = revision;
@@ -180,8 +259,8 @@ export function startInbox() {
             }
             bubble.append(document.createTextNode(message.body), time);
             row.append(bubble);
-            return row;
-        });
+            nodes.push(row);
+        }
         observer?.disconnect();
         reportVisible(null);
         // Conservar el reproductor en curso al recibir nuevos mensajes.
@@ -247,9 +326,9 @@ export function startInbox() {
             }
             if (firstLoad) older.hidden = rows.length < pageSize;
             if (updated) renderMessages(false);
-            if (revealChat && !chat.hidden && !inbox.hidden) {
-                revealChat = false;
-                chat.scrollIntoView({block: 'center'});
+            messagesBox.classList.toggle('no-history',!messages.size);
+            if (firstLoad && !chat.hidden && !inbox.hidden) {
+
                 messagesBox.scrollTop = messagesBox.scrollHeight;
             }
         } catch {
@@ -267,8 +346,13 @@ export function startInbox() {
         revision++;
         clearMedia();
         selected = contact;
+        lastList = '';
         void checkStatus();
-        revealChat = matchMedia('(max-width: 700px)').matches;
+        if (dialog.open) dialog.close();
+        layout.classList.add('view-chat');
+        messagesBox.classList.remove('no-history');
+        list.querySelectorAll<HTMLElement>('button[data-peer]').forEach(b=>b.classList.toggle('active',b.dataset.peer===contact.id));
+        input.style.height = '';
         messages = new Map();
         observer?.disconnect();
         reportVisible(null);
@@ -364,7 +448,7 @@ export function startInbox() {
             if (error) throw error;
             if (current !== revision) return;
             media.reset();
-            if (input.value.trim() === body) input.value = '';
+            if (input.value.trim() === body) { input.value = ''; input.style.height = ''; }
             messageStatus.textContent = 'Mensaje enviado.';
             messagesBox.scrollTop = messagesBox.scrollHeight;
             void refresh();
@@ -392,6 +476,11 @@ export function startInbox() {
         reportVisible(null);
         messagesBox.replaceChildren();
         list.replaceChildren();
+        lastList = '';
+        search.value = '';
+        filter(false);
+        layout.classList.remove('view-chat');
+        if (dialog.open) dialog.close();
         input.value = '';
         contactInput.value = '';
         shareLink.value = '';

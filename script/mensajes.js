@@ -1,12 +1,35 @@
 "use strict";
 
+const searchChat = value => value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+let demoUnreadOnly = false;
+function demoFilter(unread) {
+    demoUnreadOnly = unread;
+    $("#demoUnread").setAttribute("aria-pressed", String(unread));
+    $("#demoAll").setAttribute("aria-pressed", String(!unread));
+    renderConversations();
+}
+$("#demoAll").onclick = () => demoFilter(false);
+$("#demoUnread").onclick = () => demoFilter(true);
+$("#demoBack").onclick = () => {
+    const last = currentChat;
+    closeChat();
+    renderConversations();
+    Array.from($$("#conversationList button")).find(b => b.dataset.chat === last)?.focus();
+};
+function demoDay(date) {
+    const day = new Date(date);
+    const today = new Date();
+    if (day.toDateString() === today.toDateString()) return "Hoy";
+    today.setDate(today.getDate()-1);
+    return day.toDateString() === today.toDateString() ? "Ayer" : day.toLocaleDateString("es-AR",{day:"numeric",month:"short",year:"numeric"});
+}
 function renderConversations() {
     const list = $("#conversationList");
-    const q = $("#conversationSearch").value.trim().toLowerCase();
+    const q = searchChat($("#conversationSearch").value.trim());
 
     const entries = Object.entries(conversations)
         .filter(([name, c]) => byName(name) && c.messages.length)
-        .filter(([name]) => !q || name.toLowerCase().includes(q))
+        .filter(([name,c]) => (!demoUnreadOnly || c.unread) && searchChat(name+" "+byName(name).role).includes(q))
         .sort((a, b) => (!!b[1].pinned - !!a[1].pinned) ||
             new Date(b[1].messages.at(-1).date) - new Date(a[1].messages.at(-1).date));
 
@@ -14,7 +37,7 @@ function renderConversations() {
         list.innerHTML = `
             <div class="empty-state compact">
                 <span class="material-symbols-outlined">chat_bubble</span>
-                <p>${q ? "Sin resultados." : "No hay conversaciones todavía."}</p>
+                <p>${q ? "Sin resultados." : demoUnreadOnly ? "Estás al día." : "Contactá a un perfil de prueba desde Descubrir."}</p>
             </div>`;
     } else {
         list.innerHTML = entries.map(([name, c]) => {
@@ -24,6 +47,7 @@ function renderConversations() {
                 <div class="conversation-avatar">${escapeHtml(byName(name).initials)}</div>
                 <div class="conversation-info">
                     <strong>${escapeHtml(name)}</strong>
+                    <em>${escapeHtml(byName(name).role)}</em>
                     <span>${last.from === "me" ? t("Vos:") + " " : ""}${escapeHtml(last.audio ? "🎤 " + t("Mensaje de voz") + (last.duration ? " (" + formatDuration(last.duration) + ")" : "") : last.text)}</span>
                 </div>
                 ${c.pinned ? '<span class="material-symbols-outlined pin-mark" title="Destacada">star</span>' : ""}
@@ -40,6 +64,7 @@ function openChat(name) {
     if (!p || !conversations[name]) return;
     stopRecording(true); // si había una grabación en curso en otro chat, se descarta
     currentChat = name;
+    $("#demoInbox").classList.add("view-chat");
     if (conversations[name].unread) { delete conversations[name].unread; saveConversations(); } // leído
 
     $("#emptyChat").hidden = true;
@@ -75,7 +100,8 @@ function renderChatMessages() {
     const openId = box.querySelector(".message-row.show-actions")?.dataset.id;
     const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
 
-    box.innerHTML = conversations[currentChat].messages.map(m => `
+    box.innerHTML = conversations[currentChat].messages.map((m,i,all) => `
+        ${!i || new Date(m.date).toDateString() !== new Date(all[i-1].date).toDateString() ? '<div class="chat-day">'+demoDay(m.date)+'</div>' : ''}
         <div class="message-row ${m.from === "me" ? "sent" : "received"}${m.id === openId ? " show-actions" : ""}" data-id="${escapeHtml(m.id)}">
             <div class="message-actions">
                 ${REACTIONS.map(e => `<button type="button" data-react="${e}" class="${m.reaction === e ? "on" : ""}" aria-label="Reaccionar con ${e}">${e}</button>`).join("")}
@@ -104,6 +130,8 @@ function scrollChatToBottom() {
 function closeChat() {
     stopRecording(true);
     currentChat = null;
+    $("#demoInbox").classList.remove("view-chat");
+    $("#chatMessages").replaceChildren();
     lastRenderKey = "";
     $("#chatContent").hidden = true;
     $("#emptyChat").hidden = false;
@@ -389,3 +417,8 @@ function deleteChat() {
 
 $("#pinChatButton").addEventListener("click", togglePinChat);
 $("#deleteChatButton").addEventListener("click", deleteChat);
+
+$("#realTab").addEventListener("click", () => {
+    stopRecording(true);
+    $("#chatMessages").querySelectorAll("audio").forEach(a => a.pause());
+});
