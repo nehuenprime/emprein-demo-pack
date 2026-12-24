@@ -113,19 +113,15 @@
                 <div id="inboxControls" hidden>
                     <dialog id="newContact" aria-labelledby="newTitle">
                     <header><h2 id="newTitle">Nuevo chat</h2><button type="button" id="closeContact" aria-label="Cerrar">×</button></header>
-                    <div class="inbox-tools">
-                        <div class="inbox-field">
-                            <label for="shareLink">Tu enlace de contacto</label>
-                            <input id="shareLink" type="url" readonly>
-                            <button class="secondary-button" type="button" id="shareContact">Copiar enlace</button>
-                        </div>
-                        <form class="inbox-field" id="peerLinkForm">
-                            <label for="contactCode">Enlace o código de la otra persona</label>
-                            <input id="contactCode" placeholder="Pegá un enlace o código" autofocus type="text" maxlength="2048" required autocomplete="off" spellcheck="false">
-                            <button class="secondary-button" type="submit" id="contactButton">Abrir chat</button>
-                        </form>
-                    </div>
+                    <label class="mail-search" for="personName">
+                        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M17 10a7 7 0 1 0-14 0 7 7 0 1 0 14 0Zm-2 5 6 6"/></svg>
+                        <input id="personName" type="search" maxlength="100" autocomplete="off" autofocus
+                               aria-label="Nombre o apellido" placeholder="Nombre o apellido" spellcheck="false">
+                    </label>
                     <p id="contactStatus" role="status"></p>
+                    <div id="personResults" data-no-i18n></div>
+                    <button type="button" class="secondary-button" id="morePeople" hidden>Ver más</button>
+                    <p class="directory-note">Solo aparecen personas que publicaron su perfil en Descubrir.</p>
                     </dialog>
                     <div class="messages-layout" id="realLayout">
                         <aside class="conversation-panel">

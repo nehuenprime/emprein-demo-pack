@@ -21,11 +21,10 @@ export function startInbox() {
     const status = element('inboxStatus');
     const authLink = element<HTMLAnchorElement>('inboxAuthLink');
     const controls = element('inboxControls');
-    const contactInput = element<HTMLInputElement>('contactCode');
-    const contactForm = element<HTMLFormElement>('peerLinkForm');
-    const contactButton = element<HTMLButtonElement>('contactButton');
-    const shareButton = element<HTMLButtonElement>('shareContact');
-    const shareLink = element<HTMLInputElement>('shareLink');
+    const personName = element<HTMLInputElement>('personName');
+    const results = element('personResults');
+    const contactStatus = element('contactStatus');
+    const morePeople = element<HTMLButtonElement>('morePeople');
     const list = element('realConversationList');
     const empty = element('realEmptyChat');
     const chat = element('realChat');
@@ -47,15 +46,87 @@ export function startInbox() {
     const search = element<HTMLInputElement>('realSearch');
     const presence = controls.querySelector('.presence-toggle');
     if (presence) element('activitySlot').append(presence);
+    let searchTimer: number | undefined;
+    let searchVersion = 0;
+    const pageLength = 10;
+    function resetResults() {
+        window.clearTimeout(searchTimer);
+        searchVersion++;
+        results.replaceChildren();
+        results.scrollTop = 0;
+        morePeople.hidden = true;
+        contactStatus.textContent = 'Escribí al menos dos letras para buscar.';
+    }
+    function scheduleSearch() {
+        resetResults();
+        const term = personName.value.replace(/[,\s]+/g,' ').trim();
+        if (term.length < 2) return;
+        contactStatus.textContent = 'Buscando personas…';
+        searchTimer = window.setTimeout(() => void searchPeople(term),250);
+    }
+    async function searchPeople(term:string) {
+        if (!ownId || !dialog.open) return;
+        const request = ++searchVersion;
+        const offset = results.childElementCount;
+        morePeople.disabled = true;
+        contactStatus.textContent = 'Buscando personas…';
+        const {data,error} = await database().rpc('emprein_chat_people',{search_name:term,skip_rows:offset});
+        if (request !== searchVersion || !dialog.open) return;
+        morePeople.disabled = false;
+        morePeople.onclick = () => void searchPeople(term);
+        if (error) {
+            contactStatus.textContent = error.code === 'PGRST202'
+                ? 'Falta activar el buscador en Supabase.' : 'No se pudo completar la búsqueda.';
+            morePeople.hidden = false;
+            morePeople.textContent = 'Reintentar';
+            return;
+        }
+        const rows = data as (Contact & {location:string})[];
+        const previous = results.lastElementChild;
+        for (const person of rows.slice(0,pageLength)) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'conversation-item';
+            const info = document.createElement('div');
+            info.className = 'conversation-info';
+            const name = document.createElement('strong');
+            name.textContent = person.name;
+            const details = document.createElement('span');
+            details.textContent = [person.role,person.location].filter(Boolean).join(' · ') || 'Perfil de Emprein';
+            info.append(name,details);
+            button.append(avatar(person),info);
+            button.onclick = () => {
+                contactRequest++;
+                search.value = '';
+                filter(false);
+                openChat(person);
+                if (!matchMedia('(pointer: coarse)').matches) input.focus();
+            };
+            results.append(button);
+        }
+        if (previous && previous.nextElementSibling) (previous.nextElementSibling as HTMLElement).focus();
+        morePeople.hidden = rows.length <= pageLength;
+        morePeople.textContent = 'Ver más';
+        contactStatus.textContent = results.childElementCount ? 'Elegí a quién escribirle.' : 'Sin coincidencias. Probá con otra parte del nombre.';
+    }
+    personName.oninput = scheduleSearch;
+    personName.onkeydown = event => {
+        if (event.key === 'ArrowDown' || event.key === 'Enter') {
+            event.preventDefault();
+            results.querySelector('button')?.focus();
+        }
+    };
     element('startContact').onclick = () => {
-        element('contactStatus').textContent = '';
+        contactRequest++;
+        personName.value = '';
+        resetResults();
         dialog.showModal();
+        personName.focus();
     };
     element('closeContact').onclick = () => dialog.close();
     dialog.onclose = () => {
-        contactRequest++;
-        contactButton.disabled = false;
-        contactInput.value = '';
+        personName.value = '';
+        resetResults();
     };
     element('realBack').onclick = () => {
         const previous = selected?.id;
@@ -179,7 +250,6 @@ export function startInbox() {
             button.append(avatar(contact), info, marker);
             button.addEventListener('click', () => {
                 contactRequest++;
-                contactButton.disabled = false;
                 openChat(contact);
             });
             return button;
@@ -372,51 +442,21 @@ export function startInbox() {
         void refresh();
     }
 
-    async function findContact(rawCode: string) {
-        let code = rawCode.trim();
-        if (/^https?:\/\//i.test(code)) {
-            try {
-                code = new URL(code).searchParams.get('persona') ?? '';
-            } catch {
-                code = '';
-            }
-        }
-        code = code.toLowerCase();
-        if (!ownId || !contactPattern.test(code) || code === ownId) {
-            element('contactStatus').textContent = 'Ingresá el enlace o código de otra persona.';
+    // Los accesos de Matches, Descubrir y los avisos mantienen el destinatario.
+    async function findContact(id: string) {
+        if (!ownId || !contactPattern.test(id) || id === ownId) return;
+        const request = ++contactRequest;
+        const {data,error} = await database().rpc('emprein_contact',{contact_id:id}).maybeSingle();
+        if (request !== contactRequest) return;
+        if (error || !data) {
+            status.textContent = 'No pudimos abrir esta conversación.';
             return;
         }
-        const request = ++contactRequest;
-        contactButton.disabled = true;
-        element('contactStatus').textContent = '';
-        try {
-            const { data, error } = await database().rpc('emprein_contact', { contact_id: code }).maybeSingle();
-            if (request !== contactRequest) return;
-            if (error) throw error;
-            if (data) openChat(data as Contact);
-            else element('contactStatus').textContent = 'No encontramos una cuenta activa con ese código.';
-        } catch {
-            if (request === contactRequest) element('contactStatus').textContent = 'No pudimos buscar la cuenta. Volvé a intentar.';
-        } finally {
-            if (request === contactRequest) contactButton.disabled = false;
-        }
+        openChat(data as Contact);
     }
 
     demoTab.addEventListener('click', () => showMode(false));
     realTab.addEventListener('click', () => showMode(true));
-    contactForm.addEventListener('submit', event => {
-        event.preventDefault();
-        void findContact(contactInput.value);
-    });
-    shareButton.addEventListener('click', async () => {
-        try {
-            await navigator.clipboard.writeText(shareLink.value);
-            element('contactStatus').textContent = 'Enlace copiado.';
-        } catch {
-            shareLink.select();
-            element('contactStatus').textContent = 'Copiá el enlace seleccionado.';
-        }
-    });
     older.addEventListener('click', async () => {
         if (!ownId || !selected || !messages.size || older.disabled) return;
         const current = revision;
@@ -482,10 +522,8 @@ export function startInbox() {
         layout.classList.remove('view-chat');
         if (dialog.open) dialog.close();
         input.value = '';
-        contactInput.value = '';
-        shareLink.value = '';
-        contactButton.disabled = false;
-        element('contactStatus').textContent = '';
+        personName.value = '';
+        resetResults();
         const person = chat.querySelector('.chat-person')!;
         person.querySelector('.peer-avatar')?.remove();
         element('realChatName').textContent = '';
@@ -502,9 +540,6 @@ export function startInbox() {
             return;
         }
         status.textContent = 'Cargando conversaciones…';
-        const link = new URL(location.pathname, location.origin);
-        link.searchParams.set('persona', ownId);
-        shareLink.value = link.href;
         channel = supabase.channel('emprein-inbox-' + ownId)
             .on('postgres_changes', {
                 event: '*', schema: 'public', table: 'emprein_messages', filter: 'recipient_id=eq.' + ownId

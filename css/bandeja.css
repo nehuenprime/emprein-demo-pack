@@ -105,13 +105,15 @@
 #newContact { width:min(440px,92vw); margin:auto; border-radius:22px; padding:24px; background:var(--paper); color:var(--text); border:1px solid var(--edge); }
 #newContact::backdrop { background:#071b1299; }
 #closeContact { width:36px; height:36px; border:none; border-radius:50%; background:var(--wash); color:var(--text); font-size:22px; }
-#newContact .inbox-tools { display:flex; flex-direction:column-reverse; gap:20px; margin:20px 0 0; }
-#newContact .inbox-field { flex:auto; gap:10px; font-size:14px; font-weight:600; }
-#newContact .inbox-field:first-child { border-top:1px solid var(--edge); padding-top:18px; }
-#newContact .inbox-field input { background:var(--wash); color:var(--text); border-color:var(--edge); font-weight:400; }
-#newContact .secondary-button { width:100%; background:var(--selected); color:var(--brand); border:0; }
-#newContact #contactButton { background:var(--bubble); color:white; }
-#newContact #contactStatus { margin:12px 0 0; font-size:13px; }
+#newContact { max-height:84vh; max-height:84dvh; overflow:auto; }
+#messages #personName { font-size:16px; }
+#newContact #contactStatus, #newContact .directory-note { font-size:13px; line-height:1.45; color:var(--muted); margin:10px 0; }
+#newContact .directory-note { padding-top:14px; margin:12px 0 0; border-top:1px solid var(--edge); font-size:12px; }
+#newContact #personResults { max-height:42vh; max-height:42dvh; overflow:auto; overscroll-behavior:contain; }
+#newContact .conversation-item { padding:11px 6px; }
+#newContact .conversation-info strong, #newContact .conversation-info span { white-space:normal; overflow-wrap:anywhere; }
+#newContact .conversation-item::after { content:'›'; color:var(--brand); font-size:23px; }
+#newContact #morePeople { width:100%; background:var(--selected); color:var(--brand); border:0; margin-top:8px; }
 .list-back { display:none; }
 @media(max-width:900px) {
   #messages .messages-layout { grid-template-columns:minmax(0,1fr); }
